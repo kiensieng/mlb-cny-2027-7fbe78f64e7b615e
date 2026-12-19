@@ -233,7 +233,7 @@
     if(running || !stream) return; const v = q('#ph-video'); if(!v.videoWidth) return; running = true; shots = []; lookCache = {}; const c = q('#ph-count'), n = need(); thumbs();
     const one = i => { otherHalf(i); thumbs();
       for(let k = 0; k < timer; k++) later(() => { c.textContent = timer - k; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); pip(k === timer - 1 ? 880 : 620); }, k * 1000);
-      later(() => { c.textContent = ''; knockSound(0); const f = q('#ph-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); shots.push(grab()); thumbs();
+      later(() => { c.textContent = ''; sfx('shutter', .7) || knockSound(0); const f = q('#ph-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); shots.push(grab()); thumbs();
         if(shots.length < n) later(() => one(i + 1), 1100); else later(() => { stopCam(); done(); }, 420); }, timer * 1000); };
     one(0);
   }

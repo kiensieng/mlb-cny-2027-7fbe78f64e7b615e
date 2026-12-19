@@ -112,7 +112,7 @@ let ac = null, muted = false;
 const SFX = {}; let sfxAsked = false;
 function audio(){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }catch(e){ ac = null; return; }
   if(sfxAsked) return; sfxAsked = true;
-  ['knock','tile','gong','packet','print','drop'].forEach(n => { try{ fetch('assets/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {}); }catch(e){} }); }
+  ['knock','tile','gong','packet','print','drop','coin','drums','door','shutter','crackers'].forEach(n => { try{ fetch('assets/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {}); }catch(e){} }); }
 /* play a sampled sound; false when it is not loaded, so the caller can fall back to the code-made one */
 function sfx(n, vol, at, rate){ if(!ac || muted || !SFX[n]) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = SFX[n]; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(ac.currentTime + (at || 0)); SFXON[n] = s; return true; }
 const SFXON = {}; function sfxStop(n){ try{ SFXON[n] && SFXON[n].stop(); }catch(e){} SFXON[n] = null; }
@@ -127,9 +127,11 @@ const knockSound = at => { if(!sfx('knock', .8, at, .94 + Math.random() * .1)) t
 const pip = f => tone(f, 0, .12, 'triangle', .08);
 const clack = () => { if(!sfx('tile', .5, 0, .93 + Math.random() * .14)){ noise(0, .05, 2600, .5); tone(900, 0, .04, 'square', .03, 500); } };            /* a mahjong tile set down */
 const chime = () => [0,.09,.18].forEach((d,i) => tone([784,988,1319][i], d, .5, 'sine', .07));      /* the answer */
-const coin = () => { tone(1568, 0, .09, 'square', .04); tone(2093, .07, .28, 'square', .04); };     /* a red packet */
-const buzz = () => tone(150, 0, .22, 'sawtooth', .06, 90);
-const fanfare = () => { sfx('gong', .5); [0,.12,.24,.42].forEach((d,i) => tone([659,784,988,1319][i], d + .12, .45, 'triangle', .08)); };
+const coin = () => { if(!sfx('coin', .5, 0, .96 + Math.random() * .1)){ tone(1568, 0, .09, 'square', .04); tone(2093, .07, .28, 'square', .04); } };     /* a red packet */
+const buzz = () => { tone(430, 0, .1, 'sine', .32, 250); tone(860, 0, .04, 'triangle', .1, 500); noise(0, .03, 1800, .25); };     /* a soft wooden tok, made in code */
+const fanfare = () => { if(sfx('drums', .55)) return; sfx('gong', .5); [0,.12,.24,.42].forEach((d,i) => tone([659,784,988,1319][i], d + .12, .45, 'triangle', .08)); };   /* lion dance drums */
+const doorOpen = () => { if(!sfx('door', .55)){ pip(660); setTimeout(() => pip(880), 120); } };
+const crackers = () => sfx('crackers', .4);
 const rustle = () => { if(!sfx('packet', .6)) noise(0, .3, 3200, .2); };                       /* a red packet opened */
 
 /* ---------- small helpers ---------- */

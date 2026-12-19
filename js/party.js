@@ -57,7 +57,7 @@
       </div>
       <div class="view pt-end" hidden>
         <div class="pt-score"><small id="pt-deckname"></small><b id="pt-total">0</b><span id="pt-sum"></span></div>
-        <div class="e-btns"><button class="btn" id="pt-again">Play Again</button><button class="btn line" id="pt-other">Choose Another Deck</button></div>
+        <div class="e-btns"><div class="e-two"><button class="btn" id="pt-again">Play Again</button><button class="btn line" data-go="games">Other Games</button></div><button class="btn line" id="pt-other">Choose Another Deck</button></div>
       </div>`);
     $$('.pt-deck').forEach(b => b.onclick = () => { deck = b.dataset.deck; start(); });
     $('#pt-again').onclick = start; $('#pt-other').onclick = () => view('pt-pick');

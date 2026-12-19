@@ -815,3 +815,10 @@ a.hear{text-decoration:none;display:inline-block}
 .pt-flash.no i::before,.pt-flash.no i::after{content:'';position:absolute;left:50%;top:50%;width:68%;height:13px;margin:-6.5px 0 0 -34%;background:#fff;border-radius:3px;transform:rotate(45deg)}
 .pt-flash.no i::after{transform:rotate(-45deg)}
 @media (max-height:700px){.pt-flash i{width:96px;height:96px;border-width:7px}.pt-flash b{font-size:27px}.pt-cardwrap{margin:10px 0}}
+
+/* end of a game: Play Again and Other Games side by side, so every game has a way on without growing the screen */
+.e-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.e-two .btn{padding-left:6px;padding-right:6px;letter-spacing:.1em;white-space:nowrap}
+/* short phones: show one missed answer, not three, so all the end buttons stay on screen */
+@media (max-height:700px){#room-play .e-miss li:nth-child(n+2){display:none}#room-play .p-end .pile{min-height:0;height:200px}#room-play .e-miss{margin-top:6px}#room-play .e-btns{margin-top:10px;gap:8px}}
+@media (max-height:900px){#room-play .e-miss li:nth-child(n+3){display:none}}

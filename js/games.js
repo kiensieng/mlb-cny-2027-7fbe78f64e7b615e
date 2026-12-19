@@ -24,7 +24,7 @@
       <div class="rank"><b class="g-cn"></b><span class="g-en"></span></div>
       <p class="e-sum g-sum"></p>
       <div class="e-miss g-miss"></div>
-      <div class="e-btns"><button class="btn g-again">Play Again</button><button class="btn line" data-go="games">More Games</button><button class="btn jade g-enter">Enter The Draw</button></div>
+      <div class="e-btns"><div class="e-two"><button class="btn g-again">Play Again</button><button class="btn line" data-go="games">Other Games</button></div><button class="btn jade g-enter">Enter The Draw</button></div>
     </div>`;
   function intro(id){ view(id, 'g-start'); q(id, '.g-tick').textContent = ticketLine(id); }
   function finish(id, o){

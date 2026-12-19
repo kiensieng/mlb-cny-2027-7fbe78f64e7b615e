@@ -29,7 +29,7 @@ function setHouse(i, scroll){
 function knockCall(){
   $('#intro').classList.add('off'); $('#scene').classList.remove('knock'); void $('#scene').offsetWidth;
   if(!still()){ $('#scene').classList.add('knock'); [0,.18,.5,.68].forEach(knockSound); }
-  setTimeout(() => { $('#open').classList.add('show'); pip(660); setTimeout(() => pip(880), 120); }, still() ? 0 : 1100);
+  setTimeout(() => { $('#open').classList.add('show'); doorOpen(); }, still() ? 0 : 1100);
   setTimeout(() => {
     /* slide the picture up so the open doorway sits in the strip above the guide, whatever the screen size */
     const sc = $('#scene').getBoundingClientRect(), st = $('#stage').getBoundingClientRect();
@@ -54,7 +54,7 @@ function knockRoom(h){
   $('#scene').classList.remove('knock'); void $('#scene').offsetWidth; $('#scene').classList.add('knock'); [0,.18,.5,.68].forEach(knockSound);
   /* the first time through a door the room is held a beat longer, so it is seen; after that it is quicker */
   const seen = entered[h.id], hold = seen ? 650 : 1250; entered[h.id] = 1; lightRooms();
-  setTimeout(() => { house.classList.add('enter'); $('#stage').classList.add('entering'); pip(660); setTimeout(() => pip(880), 120); }, 900);
+  setTimeout(() => { house.classList.add('enter'); $('#stage').classList.add('entering'); doorOpen(); }, 900);
   setTimeout(() => { openRoom(h.id); }, 1500 + hold);
   setTimeout(() => { house.classList.remove('enter'); $('#stage').classList.remove('entering'); $('#scene').classList.remove('knock'); busy = false; }, 2300 + hold);
 }

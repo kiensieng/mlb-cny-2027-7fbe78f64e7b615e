@@ -47,7 +47,7 @@
         <p class="e-sum" id="e-sum"></p>
         <div class="e-miss" id="e-miss"></div>
         <div class="e-btns">
-          <button class="btn" id="p-again">Play Again</button>
+          <div class="e-two"><button class="btn" id="p-again">Play Again</button><button class="btn line" data-go="games">Other Games</button></div>
           <button class="btn line" id="p-share">Challenge The Family</button>
           <button class="btn jade" id="p-enter">Enter The Draw</button>
         </div>

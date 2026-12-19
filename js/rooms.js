@@ -45,7 +45,7 @@
     const e = earnedNow(), tk = done.tickets || [], before = tk.length;
     while(tk.length < e.chances) tk.push(newTicket(tk));
     const added = tk.length - before;
-    if(added){ done.tickets = tk; store.set('entered.' + GIVEAWAY.id, done); submitEntry({round:GIVEAWAY.id, name:done.name, topup:true, tickets:tk, at:new Date().toISOString()});
+    if(added){ crackers(); done.tickets = tk; store.set('entered.' + GIVEAWAY.id, done); submitEntry({round:GIVEAWAY.id, name:done.name, topup:true, tickets:tk, at:new Date().toISOString()});
       if(!quiet) toast(added === 1 ? 'One more ticket is in this week\'s draw.' : 'Two more tickets are in this week\'s draw.'); }
     paintChip(); return added;
   };
@@ -99,6 +99,6 @@
       const bad = !name ? 'Add your name.' : !/^[89]\d{7}$/.test(mobile) ? 'Add your Singapore mobile number, eight digits.' : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Add an email we can write to you on.' : !d.get('ok') ? 'Tick the box to confirm you live in Singapore and agree to the terms.' : '';
       if(bad){ err.textContent = bad; err.hidden = false; const ms = $('#modal .msheet'); ms.scrollTop += err.getBoundingClientRect().bottom - ms.getBoundingClientRect().bottom + 90; buzz(); return; }
       const tickets = []; while(tickets.length < chances) tickets.push(newTicket(tickets));
-      submitEntry({round:GIVEAWAY.id, name, mobile, email, tickets, played, doors, packets:store.get('best', 0), at:new Date().toISOString()}).then(() => { store.set('entered.' + GIVEAWAY.id, {name, tickets}); store.set('me', {name, mobile, email}); rustle(); setTimeout(fanfare, 350); paintChip(); openEntry(Object.assign({}, ctx, {fresh:1})); }); };
+      submitEntry({round:GIVEAWAY.id, name, mobile, email, tickets, played, doors, packets:store.get('best', 0), at:new Date().toISOString()}).then(() => { crackers(); store.set('entered.' + GIVEAWAY.id, {name, tickets}); store.set('me', {name, mobile, email}); rustle(); setTimeout(fanfare, 350); paintChip(); openEntry(Object.assign({}, ctx, {fresh:1})); }); };
   };
 })();
