@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Mdm Ling Bakery Visiting Guide (test piece)</title>
+<meta name="claude:search" content="A test piece for a Chinese New Year visiting guide. A family stands at the door of a colourful illustrated Peranakan shophouse; you knock, grandma opens the door, and you then tap coloured tiles for family relationships such as mum, her elder brother, his wife to find the Mandarin title to call that relative, with pinyin, what they call you, a greeting to say and a gift to bring. Bright red, teal, jade, pink and mustard on cream.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&family=Work+Sans:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* colours lifted from the shophouse illustration */
+  --red:#E3372A; --teal:#1E7C84; --jade:#4BA27C; --pink:#F3BDB6; --mustard:#E5AC3E; --cream:#FCECCA; --navy:#16324A; --paper:#FFF7E6;
+  /* brand */
+  --cocoa:#4E3C37; --gold:#C7A66A;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--cream);color:var(--cocoa);font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.45}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+.stage{position:relative;max-width:480px;height:100dvh;margin:0 auto;overflow:hidden;background:var(--cream)}
+.scene{position:absolute;left:0;right:0;top:112px;bottom:132px;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.scene .open{opacity:0;transition:opacity .35s}
+.scene .open.show{opacity:1}
+.scene.knock{animation:knock .5s 2}
+@keyframes knock{0%,100%{transform:none}20%{transform:translateX(-3px) rotate(-.25deg)}45%{transform:translateX(3px) rotate(.25deg)}70%{transform:translateX(-1px)}}
+.stage.lift .scene{transform:translateY(var(--lift,-40dvh))}
+
+.intro{position:absolute;inset:0;z-index:2;transition:opacity .4s}
+.intro.off{opacity:0;pointer-events:none}
+.intro .top{padding:20px 22px 0;text-align:center}
+.intro .brand{font-size:10px;letter-spacing:.24em;text-transform:uppercase;font-weight:600;color:var(--teal)}
+.intro h1{font-family:'Noto Serif SC',serif;font-weight:900;font-size:40px;line-height:1.1;letter-spacing:.06em;color:var(--red);margin-top:8px}
+.intro .en{font-size:15px;font-weight:600;color:var(--navy);margin-top:4px}
+.intro .bottom{position:absolute;left:0;right:0;bottom:0;padding:0 22px 22px;text-align:center}
+.intro .bottom p{color:var(--navy);font-weight:600;font-size:15px;margin-bottom:12px}
+.knockbtn{display:block;width:100%;background:var(--red);color:#fff;font-weight:700;font-size:18px;letter-spacing:.12em;text-transform:uppercase;padding:18px;box-shadow:5px 5px 0 var(--navy)}
+.knockbtn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--navy)}
+.knockbtn span{font-family:'Noto Serif SC',serif;font-weight:900;letter-spacing:.1em;margin-right:10px}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:3;height:var(--sheet,64dvh);background:var(--paper);transform:translateY(calc(100% + 44px));transition:transform .8s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;border-top:6px solid var(--red)}
+.sheet.up{transform:none}
+.sheet::before{content:"";position:absolute;top:-34px;left:50%;width:56px;height:56px;margin-left:-28px;background:url(assets/flower.png) center/contain no-repeat;z-index:1}
+.scroll{overflow-y:auto;padding:30px 18px 26px;flex:1}
+.sheet h2{font-size:23px;font-weight:700;letter-spacing:-.01em;line-height:1.15;color:var(--navy);text-align:center}
+.sheet .hint{font-size:14px;color:var(--teal);font-weight:500;text-align:center;margin:4px 0 14px}
+
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;margin-bottom:12px}
+.path .me{background:var(--navy);color:#fff;font-weight:700;font-size:13px;padding:7px 10px}
+.path .tok{background:var(--mustard);color:var(--navy);font-weight:700;font-size:13px;padding:7px 10px}
+.path .arrow{color:var(--red);font-weight:700}
+.path .ghost{border:2px dashed var(--teal);color:var(--teal);font-size:13px;font-weight:600;padding:5px 10px}
+.path .undo{margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--red);padding:6px 2px}
+
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.key{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 2px 9px;color:#fff;box-shadow:3px 3px 0 var(--navy);min-height:66px}
+.key:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--navy)}
+.key b{font-family:'Noto Serif SC',serif;font-weight:700;font-size:20px;line-height:1.1}
+.key span{font-size:11px;font-weight:600;line-height:1.15;margin-top:4px;text-align:center}
+.key.big{grid-column:span 2;min-height:74px}
+.key.big b{font-size:26px}
+.key.big span{font-size:13px}
+.key.c-red{background:var(--red)} .key.c-teal{background:var(--teal)} .key.c-jade{background:var(--jade)} .key.c-mustard{background:var(--mustard);color:var(--navy)} .key.c-pink{background:var(--pink);color:var(--navy)}
+.key[disabled]{opacity:.35}
+.iam{display:flex;justify-content:center;gap:0;margin-top:14px;font-size:12px;font-weight:600}
+.iam span{padding:7px 8px 7px 0;color:var(--navy)}
+.iam button{padding:7px 12px;border:2px solid var(--navy);color:var(--navy)}
+.iam button+button{border-left:0}
+.iam button[aria-pressed="true"]{background:var(--navy);color:#fff}
+
+.answer{margin-top:22px;display:none}
+.answer.on{display:block}
+.plaque{position:relative;background:var(--red);color:#FFF3D6;text-align:center;padding:20px 12px 18px;box-shadow:5px 5px 0 var(--navy)}
+.plaque::after{content:"";position:absolute;inset:6px;border:1.5px solid var(--mustard);pointer-events:none}
+.plaque .lab{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:#FFD98A}
+.plaque .title{font-family:'Noto Serif SC',serif;font-weight:900;font-size:60px;line-height:1.1;letter-spacing:.04em;margin:4px 0 2px}
+.plaque .title.long{font-size:40px}
+.plaque .py{font-size:18px;font-weight:600}
+.plaque .alt{font-size:13px;margin-top:6px;color:#FFE3B0}
+.plaque.pop{animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{0%{transform:scale(.86) rotate(-2deg);opacity:0}100%{transform:none;opacity:1}}
+.hear{position:relative;z-index:1;margin-top:10px;background:#FFF3D6;color:var(--red);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:8px 14px;display:none}
+.trio{display:grid;gap:9px;margin-top:14px}
+.card{display:grid;grid-template-columns:86px 1fr;align-items:stretch;box-shadow:3px 3px 0 var(--navy)}
+.card .tag{display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:8px 6px}
+.card .body{background:#fff;padding:10px 12px}
+.card .cn{font-family:'Noto Serif SC',serif;font-weight:700;font-size:22px;color:var(--navy);line-height:1.2}
+.card small{display:block;font-size:13px;color:var(--cocoa)}
+.card a{color:var(--navy);font-weight:700;font-size:15px}
+.card.t-teal .tag{background:var(--teal)} .card.t-jade .tag{background:var(--jade)} .card.t-mustard .tag{background:var(--mustard);color:var(--navy)}
+.foot{margin-top:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.foot img{width:112px;height:auto}
+.foot p{font-size:11px;color:var(--cocoa);text-align:right;max-width:24ch}
+/* rounded, to match mdmlingbakery.com */
+.knockbtn{border-radius:16px}
+.key{border-radius:14px}
+.plaque{border-radius:18px}
+.plaque::after{border-radius:13px}
+.hear{border-radius:999px}
+.card{border-radius:14px;overflow:hidden}
+.path .me,.path .tok,.path .ghost,.path .eq{border-radius:999px}
+.iam button:first-of-type{border-radius:999px 0 0 999px}
+.iam button:last-of-type{border-radius:0 999px 999px 0}
+.sheet{border-radius:22px 22px 0 0}
+.sheet::before{display:none}
+/* the flower is its own layer above the guide, so nothing can cover it */
+.bloom{position:absolute;left:50%;margin-left:-32px;width:64px;height:64px;bottom:calc(var(--sheet,64dvh) - 32px);z-index:6;background:var(--paper) url(assets/flower.png) center/42px no-repeat;border:5px solid var(--red);border-radius:50%;opacity:0;transform:scale(.3) rotate(-40deg);pointer-events:none}
+.stage.lift .bloom{opacity:1;transform:none;transition:opacity .25s .55s,transform .5s .55s cubic-bezier(.2,1.5,.4,1)}
+.scroll{padding-top:8px}
+/* English beside every Chinese title */
+.path .eq small{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:11px;margin-left:6px;letter-spacing:.02em}
+.plaque .en{font-size:16px;font-weight:700;margin-top:6px;color:#FFE9BE}
+.card .body .eng{display:block;font-size:13px;font-weight:600;color:var(--teal)}
+/* the opening: blossom branches fill the screen, then part to show the family at the door */
+.veil{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;transition:opacity .5s}
+.veil img{position:absolute;height:118%;width:auto;max-width:none;transition:transform 3s cubic-bezier(.62,0,.18,1)}
+.veil .v1{left:-14%;bottom:-8%;transform:translateX(-61%) rotate(-5deg);transform-origin:0 100%}
+.veil .v2{right:-14%;bottom:-8%;transform:translateX(61%) rotate(5deg) scaleX(-1)}
+.veil .v3{left:-34%;top:-46%;transform:translateX(-112%) rotate(-10deg)}
+.veil .v4{right:-34%;top:-50%;transform:translateX(112%) rotate(10deg) scaleX(-1)}
+.stage.pre .veil .v1{transform:none}
+.stage.pre .veil .v2{transform:scaleX(-1)}
+.stage.pre .veil .v3{transform:scale(1.15)}
+.stage.pre .veil .v4{transform:scale(1.15) scaleX(-1)}
+.stage.pre .veil img{transition:none}
+.stage.pre .scene{transform:scale(1.28);transition:none}
+.stage.unveil .scene{transition:transform 3.2s cubic-bezier(.62,0,.18,1)}
+.stage.lift .veil{opacity:0}
+.stage:not(.ready) .intro{opacity:0;pointer-events:none}
+.stage.ready .intro{transition:opacity .9s}
+.hello{position:absolute;left:50%;top:44%;z-index:2;width:min(78%,300px);transform:translate(-50%,-50%) scale(.8);background:var(--paper);border:5px solid var(--red);border-radius:24px;box-shadow:6px 6px 0 var(--navy);padding:20px 16px 18px;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s,transform .55s cubic-bezier(.2,1.5,.4,1)}
+.stage.hello-on .hello{opacity:1;transform:translate(-50%,-50%)}
+.hello .brand{font-size:10px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:var(--teal)}
+.hello b{display:block;font-family:'Noto Serif SC',serif;font-weight:900;font-size:36px;line-height:1.15;letter-spacing:.08em;color:var(--red);margin:8px 0 4px}
+.hello span{font-size:15px;font-weight:700;color:var(--navy)}
+.theme{display:block;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin-top:12px;padding-top:10px;border-top:1.5px solid rgba(229,172,62,.7)}
+/* home and start again */
+.bar{display:flex;justify-content:space-between;padding:12px 14px 0;flex:none;min-height:44px}
+.path{min-height:46px}
+.path.eg{flex-wrap:nowrap;gap:4px;white-space:nowrap}
+.path.eg .me,.path.eg .tok,.path.eg .eq{font-size:12px;padding:4px 8px}
+.path.eg .eq{font-size:14px;padding:3px 9px}
+.nav{font-size:12px;font-weight:700;color:var(--teal);padding:6px 10px;border:2px solid var(--teal);border-radius:999px;background:var(--paper)}
+.nav.again{color:var(--red);border-color:var(--red)}
+/* the worked example that plays until the first tap */
+.path .eg{font-size:12px;font-weight:700;color:var(--teal);letter-spacing:.08em;text-transform:uppercase}
+.path .tok.demo{background:none;border:2px dashed var(--teal);color:var(--teal);padding:5px 10px;animation:drop .3s cubic-bezier(.2,1.5,.4,1)}
+.path .eq{background:var(--red);color:#FFF3D6;font-family:'Noto Serif SC',serif;font-weight:700;font-size:15px;padding:5px 12px;animation:drop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes drop{0%{transform:translateY(-8px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.key.nudge{animation:hint .7s ease-out}
+@keyframes hint{0%{transform:none;box-shadow:3px 3px 0 var(--navy)}35%{transform:translate(2px,2px) scale(.96);box-shadow:1px 1px 0 var(--navy),0 0 0 5px rgba(22,50,74,.25)}100%{transform:none;box-shadow:3px 3px 0 var(--navy)}}
+@media (prefers-reduced-motion:reduce){.sheet,.intro,.scene,.scene .open,.veil img,.hello{transition:none!important}.scene.knock,.plaque.pop{animation:none}}
+/* ===== finish: mahjong tiles, soft depth, foil lines, no boxes ===== */
+:root{--rose:#D5607C;--amber:#B97F1C;--foil:linear-gradient(120deg,#B88A2E,#F3DC97 30%,#C99B3F 52%,#F8E7AE 74%,#B48530)}
+.sheet{border-top:5px solid var(--red);box-shadow:0 -12px 40px rgba(22,50,74,.22);background:var(--paper)}
+.bar{padding:14px 20px 0}
+.nav{border:0;border-bottom:1.5px solid currentColor;border-radius:0;background:none;padding:4px 1px 3px;font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.scroll{padding:10px 20px 30px}
+.kick{display:block;text-align:center;font-size:10px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--red);margin-bottom:6px}
+.kick b{font-family:'Noto Serif SC',serif;font-weight:900;font-size:13px;letter-spacing:.2em;margin-right:8px}
+.sheet h2{font-size:24px;letter-spacing:-.02em;line-height:1.12}
+.sheet .hint{font-size:13.5px;color:var(--cocoa);font-weight:500;margin:6px 0 16px}
+/* the chain sits on a rack, like tiles in play */
+.path{gap:7px;min-height:50px;margin-bottom:16px;padding:8px 10px 11px;background:rgba(22,50,74,.045);border-radius:14px}
+.path .me{background:var(--navy);border-radius:8px;padding:7px 10px;box-shadow:0 3px 0 #0C2032}
+.path .tok{background:#FFFDF7;color:var(--navy);border-radius:8px;padding:7px 10px;box-shadow:inset 0 0 0 1px rgba(22,50,74,.1),0 3px 0 var(--mustard)}
+.path .tok.demo{background:#FFFDF7;border:0;color:var(--teal);padding:7px 10px;box-shadow:inset 0 0 0 1px rgba(30,124,132,.25),0 3px 0 var(--teal)}
+.path .ghost{border:1.5px dashed rgba(30,124,132,.6);border-radius:8px}
+.path .eq{border-radius:8px;box-shadow:0 3px 0 #A32219}
+.path.eg .me,.path.eg .tok,.path.eg .eq{border-radius:7px}
+.path .arrow{color:var(--red);opacity:.8}
+.path .undo{font-size:10px;letter-spacing:.2em;border-bottom:1.5px solid currentColor;padding:2px 0}
+/* the tiles */
+.keys{gap:14px 9px;padding-bottom:6px}
+.key{--c:var(--teal);background:linear-gradient(180deg,#FFFEFA 0,#FBF4E4 100%);color:var(--c);border-radius:12px;min-height:72px;padding:10px 2px 8px;box-shadow:inset 0 0 0 1px rgba(22,50,74,.07),inset 0 2px 0 #fff,0 5px 0 var(--c),0 6px 0 rgba(0,0,0,.08),0 12px 16px rgba(22,50,74,.16);transition:transform .12s,box-shadow .12s}
+.key:active{transform:translateY(4px);box-shadow:inset 0 0 0 1px rgba(22,50,74,.07),0 1px 0 var(--c),0 3px 6px rgba(22,50,74,.18)}
+.key b{font-size:25px;font-weight:900}
+.key span{color:var(--navy);font-size:9px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin-top:5px;opacity:.8}
+.key.big{min-height:86px}.key.big b{font-size:34px}.key.big span{font-size:10.5px;letter-spacing:.16em}
+.key.c-red{--c:var(--red);background:linear-gradient(180deg,#FFFEFA,#FBF4E4);color:var(--c)}
+.key.c-teal{--c:var(--teal);background:linear-gradient(180deg,#FFFEFA,#FBF4E4);color:var(--c)}
+.key.c-jade{--c:#3A9470;background:linear-gradient(180deg,#FFFEFA,#FBF4E4);color:var(--c)}
+.key.c-mustard{--c:var(--amber);background:linear-gradient(180deg,#FFFEFA,#FBF4E4);color:var(--c)}
+.key.c-pink{--c:var(--rose);background:linear-gradient(180deg,#FFFEFA,#FBF4E4);color:var(--c)}
+.key.nudge{animation:hint2 .7s ease-out}
+@keyframes hint2{0%{transform:none}35%{transform:translateY(4px);box-shadow:inset 0 0 0 1px rgba(22,50,74,.07),0 1px 0 var(--c),0 0 0 5px rgba(22,50,74,.12)}100%{transform:none}}
+.iam{margin-top:20px;font-size:11px;letter-spacing:.06em}
+.iam button{border-width:1.5px;padding:7px 14px}
+/* the answer: a red packet with foil lines */
+.answer{margin-top:26px}
+.plaque{background:radial-gradient(120% 90% at 50% 0,#EE4A3A 0,#DC3528 55%,#C92A20 100%);box-shadow:0 2px 0 #A32219,0 20px 34px rgba(190,40,28,.32);padding:26px 14px 22px;border-radius:20px}
+.plaque::after{inset:7px;border:0;padding:1.5px;border-radius:14px;background:var(--foil);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.plaque .lab{font-size:10px;letter-spacing:.3em;color:#FFDF9A}
+.plaque .title{font-size:62px;margin:8px 0 4px;text-shadow:0 2px 0 rgba(130,20,12,.35)}
+.plaque .py{font-size:17px;font-weight:500;letter-spacing:.04em}
+.plaque .en{font-size:12px;letter-spacing:.2em;text-transform:uppercase;margin-top:10px;color:#FFE9BE}
+.plaque .alt{font-size:13px}
+.hear{background:none;border:1.5px solid #FFDF9A;color:#FFF3D6;font-size:10px;letter-spacing:.22em;padding:9px 18px;margin-top:16px}
+.trio{gap:0;margin-top:22px;border-bottom:1px solid rgba(22,50,74,.14)}
+.card{display:grid;grid-template-columns:92px 1fr;box-shadow:none;border-radius:0;border-top:1px solid rgba(22,50,74,.14);padding:15px 2px;overflow:visible}
+.card .tag{display:block;background:none!important;text-align:left;padding:5px 0 0;font-size:9.5px;letter-spacing:.2em;line-height:1.5}
+.card.t-teal .tag{color:var(--teal)}.card.t-jade .tag{color:#3A9470}.card.t-mustard .tag{color:var(--amber)}
+.card .body{background:none;padding:0}
+.card .cn{font-size:24px;font-weight:900}
+.card a{text-decoration:none;border-bottom:1.5px solid var(--mustard)}
+.card small{margin-top:3px}
+.foot{margin-top:28px}
+/* the front door */
+.knockbtn{border-radius:16px;box-shadow:0 2px 0 #A32219,0 14px 26px rgba(190,40,28,.35);position:relative;font-size:16px;letter-spacing:.2em}
+.knockbtn::after{content:"";position:absolute;inset:5px;border-radius:12px;padding:1.5px;background:var(--foil);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.knockbtn:active{transform:translateY(2px);box-shadow:0 0 0 #A32219,0 6px 12px rgba(190,40,28,.3)}
+.intro .brand{letter-spacing:.3em;font-size:9.5px}
+.intro .en{letter-spacing:.02em}
+.hello{border:0;box-shadow:0 24px 50px rgba(22,50,74,.35);padding:26px 18px 22px}
+.hello::after{content:"";position:absolute;inset:7px;border-radius:18px;padding:1.5px;background:var(--foil);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.hello span{font-size:11px;letter-spacing:.26em;text-transform:uppercase}
+.bloom{box-shadow:0 6px 14px rgba(22,50,74,.25)}
+/* ===== one screen: answer on top, chain, then the keypad. nothing scrolls on a normal phone ===== */
+.sheet{display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 0;min-height:0}
+.bar .iam{margin:0;align-items:center}
+.iam button{padding:5px 12px;font-size:10.5px}
+.scroll{flex:1;display:flex;flex-direction:column;padding:10px 16px 12px;overflow-y:auto}
+.plaque{min-height:204px;padding:14px 14px 14px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:radial-gradient(120% 90% at 50% 0,#EE4A3A 0,#DC3528 55%,#C92A20 100%)}
+.plaque::before{content:"";position:absolute;inset:0;background:url(assets/flower.png) 0 0/74px;opacity:.07;filter:brightness(3) saturate(0);pointer-events:none}
+.plaque>*{position:relative;z-index:1}
+.plaque.pop::before{animation:none}
+.sheen{position:absolute!important;inset:0;z-index:0!important;background:linear-gradient(105deg,transparent 35%,rgba(255,235,180,.28) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.plaque.pop .sheen{animation:sheen .9s .1s ease-out}
+@keyframes sheen{to{transform:translateX(120%)}}
+.answer{margin:0;display:none}.answer.on{display:block}
+.answer.on+.empty{display:none}
+.empty{text-align:center;padding:6px 4px}
+.empty .kick{color:#FFDF9A}
+.empty h2{color:#FFF3D6;font-size:25px;line-height:1.12;letter-spacing:-.02em}
+.empty .hint{color:#FFE3B0;margin:8px 0 0;font-size:13.5px;font-weight:500}
+.tabs{display:flex;justify-content:center;gap:22px;margin-bottom:4px}
+.tabs button{font-size:9.5px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,233,190,.6);padding:5px 1px 4px;border-bottom:1.5px solid transparent}
+.tabs button[aria-pressed="true"]{color:#FFDF9A;border-bottom-color:#FFDF9A}
+.plaque .title{font-size:50px;line-height:1.12;margin:4px 0 0}
+.plaque .title.long{font-size:34px;margin-top:10px}
+.plaque .title.mid{font-size:40px;margin-top:6px}
+.plaque .py{font-size:15px;margin-top:2px}
+.plaque .en{font-size:10.5px;letter-spacing:.2em;margin-top:6px}
+.plaque .alt{font-size:11.5px;margin-top:3px;min-height:0}
+.plaque .lab{margin-top:6px}
+.back{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.hear{margin-top:0;padding:6px 13px;font-size:9px}
+.rv{font-size:11.5px;color:#FFE3B0;font-weight:500}
+.rv .cn{font-family:'Noto Serif SC',serif;font-weight:900;font-size:16px;color:#FFF3D6;margin:0 3px}
+.rv i{font-style:normal;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+.gift{display:inline-block;margin-top:12px;color:#FFF3D6;font-weight:700;font-size:19px;line-height:1.25;text-decoration:none;border-bottom:1.5px solid #FFDF9A}
+.path{margin:12px 0 12px;min-height:46px;padding:7px 10px 10px;flex:none}
+.path .undo{display:none}
+.keys{grid-template-columns:repeat(4,1fr);gap:13px 8px;padding-bottom:7px;flex:none}
+.key,.key.big{grid-column:auto;min-height:60px;padding:7px 2px 6px}
+.key b,.key.big b{font-size:23px;text-shadow:0 1px 0 #fff,0 -1px 0 rgba(22,50,74,.12)}
+.key span,.key.big span{font-size:8px;letter-spacing:.07em;margin-top:4px;line-height:1.15}
+.key.util{--c:#9AA6AE;color:var(--navy)}
+.key.util b{font-family:Inter,system-ui,sans-serif;font-size:20px;font-weight:500;text-shadow:none}
+.key.util[disabled]{opacity:.35}
+.tiny{font-size:10px;color:var(--cocoa);opacity:.7;text-align:center;margin-top:10px}
+@media (max-height:740px){.tiny{display:none}.plaque{min-height:190px}.key,.key.big{min-height:56px}}
+.rv.flash{animation:rvflash 1s ease-out}
+@keyframes rvflash{0%{background:rgba(255,223,154,.45);box-shadow:0 0 0 6px rgba(255,223,154,.45)}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+.rv{border-radius:6px}
+.rv small{font-size:12px;font-weight:500;color:#FFE9C4;margin-right:7px}
+.back{row-gap:6px}
+</style>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="scene" id="scene"><div class="track" id="track"></div></div>
+  <button class="step prev" id="prev" aria-label="Previous door"></button><button class="step next" id="next" aria-label="Next door"></button>
+
+  <div class="veil" aria-hidden="true"><img class="v3" src="assets/branch-b.webp" alt=""><img class="v4" src="assets/branch-a.webp" alt=""><img class="v1" src="assets/branch-a.webp" alt=""><img class="v2" src="assets/branch-b.webp" alt=""></div>
+  <div class="hello" aria-hidden="true"><div class="brand">Mdm Ling Bakery · Chinese New Year 2027</div><b>拜年见面礼</b><span>The Visiting Guide</span><i class="theme">A Spring of Prosperity</i></div>
+
+  <div class="intro" id="intro">
+    <div class="top">
+      <div class="brand">Mdm Ling Bakery · Chinese New Year 2027</div>
+      <h1>先叫人，后吃饼</h1>
+      <div class="en">Greet first. Cookies after.</div>
+    </div>
+    <button class="drawchip" id="drawchip" hidden></button>
+    <div class="bottom">
+      <div class="plate"><b id="h-cn"></b><span id="h-en"></span></div>
+      <p id="h-line"></p>
+      <button class="knockbtn" id="knock"><span>叩叩</span>Knock Knock</button>
+      <div class="dots" id="dots" role="tablist" aria-label="Doors on the street"></div>
+      <small class="doorno" id="doorno"></small>
+    </div>
+  </div>
+
+  <img class="guest" id="guest" alt="">
+  <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button class="mute" id="mute" aria-label="Sound on or off" aria-pressed="false"></button>
+  <div class="bloom" aria-hidden="true"></div>
+  <section class="sheet" id="sheet" aria-live="polite">
+    <div class="bar"><button class="nav home" id="home">Home</button>
+      <div class="iam" role="group" aria-label="I am"><span>I'm a</span><button id="me-f" aria-pressed="true">Woman</button><button id="me-m" aria-pressed="false">Man</button></div></div>
+    <div class="scroll">
+      <div class="plaque" id="plaque">
+        <div class="answer" id="answer">
+          <div class="tabs" role="tablist"><button data-tab="call" aria-pressed="true">Call</button><button data-tab="say" aria-pressed="false">Say</button><button data-tab="bring" aria-pressed="false">Bring</button><button data-tab="send" aria-pressed="false">Send</button></div>
+          <div class="pane" id="p-call">
+            <div class="title" id="title"></div>
+            <div class="py" id="py"></div>
+            <div class="en" id="en"></div>
+            <div class="alt" id="alt"></div>
+            <div class="back"><button class="hear" id="hear">Hear It</button><span class="rv">They call you <b class="cn" id="rev"></b><small id="revpy"></small> <i id="reven"></i></span></div>
+          </div>
+          <div class="pane" id="p-say" hidden>
+            <div class="title mid" id="say"></div>
+            <div class="py" id="saypy"></div>
+            <div class="alt" id="sayen"></div>
+            <div class="full" id="sayfull"></div>
+            <div class="back"><button class="hear" id="sayhear">Hear It</button><button class="hear" id="saynext">Another</button></div>
+          </div>
+          <div class="pane" id="p-bring" hidden>
+            <div class="giftrow"><img id="bringimg" alt=""><div>
+              <a class="gift" id="bring" target="_blank" rel="noopener"></a>
+              <p id="bringwhy"></p>
+            </div></div>
+            <div class="back"><a class="hear" id="bringgo" target="_blank" rel="noopener">See It</a><button class="hear" id="bringnext">Another</button></div>
+          </div>
+          <div class="pane" id="p-send" hidden>
+            <div class="lab">For the family chat</div>
+            <p class="sendp" id="sendp"></p>
+            <div class="back"><button class="hear solid" id="savecard">Save As A Card</button><button class="hear" id="sendlink">Send The Guide</button></div>
+          </div>
+        </div>
+        <div class="empty">
+          <span class="kick"><b>叫人</b>What To Call Them</span>
+          <h2>Walk to whoever opened the door</h2>
+          <p class="hint">Tap the tiles below, one step at a time.</p>
+        </div>
+      </div>
+      <div class="path" id="path"></div>
+      <div class="keys" id="keys"></div>
+      <p class="tiny">Mandarin titles, with dialect names where we have them. Not yet checked by a native speaker.</p>
+    </div>
+  </section>
+
+  <section class="room" id="room-play" aria-label="The challenge"></section>
+  <section class="room" id="room-shout" aria-label="Shout It Out"></section>
+  <section class="room" id="room-games" aria-label="The games room"></section>
+  <section class="room" id="room-door" aria-label="At the door"></section>
+  <section class="room" id="room-packer" aria-label="Packer for a day"></section>
+  <section class="room" id="room-wrong" aria-label="What's wrong in this house"></section>
+  <section class="room" id="room-family" aria-label="Who's at the house"></section>
+  <section class="room" id="room-photo" aria-label="Family photo"></section>
+  <section class="room" id="room-guests" aria-label="First visit"></section>
+  <section class="room" id="room-bring" aria-label="What to bring"></section>
+  <div class="modal" id="modal"></div>
+</main>
+
+<script src="assets/relationship.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/card.js"></script>
+<script src="js/play.js"></script>
+<script src="js/party.js"></script>
+<script src="js/games.js"></script>
+<script src="js/booth-art.js"></script>
+<script src="js/photo.js"></script>
+<script src="js/family.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/street.js"></script>
+</body>
+</html>

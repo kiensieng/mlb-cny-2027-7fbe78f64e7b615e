@@ -1,0 +1,267 @@
+/* ============================================================
+   THE FAMILY PHOTO (the lilac door): a New Year photo booth.
+   Three ways to use it:
+     strip  four photos on a festive strip, taken one after another on a countdown
+     half   the reunion strip: you take the left half of each photo, save it and send it;
+            whoever receives it opens "Finish a strip" and takes the right half (mode: finish)
+     one    one big photo in an illustrated frame
+   Nothing is uploaded. Pictures are put together on the phone, and a half strip travels as an ordinary picture.
+   Frames, stickers and strip papers are cut by build_booth_assets.py and listed in js/booth-art.js.
+   ============================================================ */
+(function(){
+  const ROOMS = window.ROOMS = window.ROOMS || {};
+  const MAX_STICKERS = 12;
+  const ONE = {get W(){ return land ? 1350 : 1080; }, get H(){ return land ? 1080 : 1350; }};
+  /* the strip: four cells down a tall paper, with a name plate at the foot */
+  const ST = {W:720, H:2100, x:50, w:620, h:410, top:150, gap:18};
+  const cellY = i => ST.top + i * (ST.h + ST.gap);
+  const PLATE = {x:50, y:1880, w:620, h:150};
+  const MODES = {
+    strip:{name:'Photo Strip', line:'Four photos on one festive strip.'},
+    half:{name:'Reunion Strip', line:'You take half of each photo. Family far away takes the other half.'},
+    one:{name:'One Big Photo', line:'Everyone in one frame.'}
+  };
+  const LOOKS = [{id:'none', name:'Colour'}, {id:'warm', name:'Warm'}, {id:'film', name:'Old Film'}, {id:'bw', name:'Black And White'}];
+  /* word stickers, drawn here so the wording stays editable. The Chinese is from the greetings already on the site. */
+  const WORDS = [{t:'Huat ah!', c:'#E3372A'}, {t:'恭喜发财', c:'#E3372A', cn:1}, {t:'新年快乐', c:'#1E7C84', cn:1}, {t:'Angbao please', c:'#E5AC3E', ink:'#16324A'}, {t:'Ah Ma\'s favourite', c:'#F2A6A0', ink:'#16324A'}, {t:'Eat first, talk later', c:'#16324A'}, {t:'Family first', c:'#1E7C84'}];
+  const IMG = {}; const load = src => IMG[src] || (IMG[src] = new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }));
+  let logo = null, flower = null, ready = null, words = [];
+  let land = false, mode = 'strip', fi = 0, pi = 0, look = 'none', stream = null, facing = 'user', timer = 3, shots = [], base = null, running = false, ticks = [], placed = [], sel = -1, lookCache = {};
+  const R = () => $('#room-photo'), q = s => R().querySelector(s);
+  const view = v => R().querySelectorAll('.view').forEach(e => e.hidden = !e.classList.contains(v));
+  const isStrip = () => mode !== 'one', need = () => mode === 'one' ? 1 : 4;
+  const size = () => isStrip() ? ST : ONE;
+  const frame = () => { const f = BOOTH_FRAMES[fi] || BOOTH_FRAMES[0]; return land ? {id:f.id, name:f.name, src:f.srcL, win:f.winL} : f; }, paper = () => BOOTH_PAPERS[pi] || BOOTH_PAPERS[0];
+  const caption = () => { const i = q('#ph-name'); return (i && i.value.trim()) || 'Our Family'; };
+  const rr = (g, x, y, w, h, r) => { g.beginPath(); if(g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); ticks.push(t); return t; };
+
+  function wordSticker(o){
+    const c = document.createElement('canvas'), g = c.getContext('2d'), font = o.cn ? "900 96px 'Noto Serif SC', serif" : '800 84px Inter, system-ui, sans-serif';
+    g.font = font; const tw = Math.ceil(g.measureText(o.t).width), pad = 54, rim = 16; c.width = tw + pad * 2 + rim * 2; c.height = 168 + rim * 2;
+    g.fillStyle = '#fff'; rr(g, 0, 0, c.width, c.height, c.height / 2); g.fill();
+    g.fillStyle = o.c; rr(g, rim, rim, c.width - rim * 2, 168, 84); g.fill();
+    g.strokeStyle = o.ink ? 'rgba(22,50,74,.55)' : '#F2C866'; g.lineWidth = 5; rr(g, rim + 11, rim + 11, c.width - rim * 2 - 22, 146, 73); g.stroke();
+    g.font = font; g.fillStyle = o.ink || '#FFF7E6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.t, c.width / 2, c.height / 2 + (o.cn ? 4 : 5));
+    return {id:'w-' + o.t, src:c.toDataURL('image/png'), ar:c.width / c.height, wide:1};
+  }
+  const prep = () => ready || (ready = Promise.all([load('assets/mlb-logo.png'), load('assets/flower.png'), document.fonts ? document.fonts.ready.catch(() => 0) : 0].concat(BOOTH_FRAMES.map(f => load(f.src)), BOOTH_FRAMES.map(f => load(f.srcL)), BOOTH_PAPERS.map(p => load(p.src))))
+    .then(async r => { logo = r[0]; flower = r[1]; try{ await Promise.all([document.fonts.load("900 96px 'Noto Serif SC'", '恭喜发财新年快乐'), document.fonts.load('800 84px Inter', 'Huat')]); }catch(e){} words = WORDS.map(wordSticker); }));
+
+  /* ---- looks: worked out pixel by pixel so every phone gives the same result ---- */
+  function lookOf(c){
+    if(look === 'none' || !c) return c; const key = look + ':' + shots.indexOf(c); if(lookCache[key]) return lookCache[key];
+    const k = Math.min(1, 1300 / Math.max(c.width, c.height)), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+    const g = o.getContext('2d'); g.drawImage(c, 0, 0, o.width, o.height); const d = g.getImageData(0, 0, o.width, o.height), p = d.data;
+    for(let i = 0; i < p.length; i += 4){ let r = p[i], gr = p[i + 1], b = p[i + 2];
+      if(look === 'warm'){ r = r * 1.07 + 6; gr = gr * 1.02 + 2; b = b * .9; }
+      else if(look === 'bw'){ const l = (.3 * r + .59 * gr + .11 * b - 128) * 1.12 + 128; r = gr = b = l; }
+      else if(look === 'film'){ const l = .3 * r + .59 * gr + .11 * b, n = (Math.random() - .5) * 26; r = (r * .55 + l * .45) * .92 + 34 + n; gr = (gr * .55 + l * .45) * .9 + 26 + n; b = (b * .55 + l * .45) * .8 + 22 + n; }
+      p[i] = r; p[i + 1] = gr; p[i + 2] = b; }
+    g.putImageData(d, 0, 0); return lookCache[key] = o;
+  }
+  const cover = (g, im, x, y, w, h) => { const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight, k = Math.max(w / iw, h / ih), dw = iw * k, dh = ih * k; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(im, x + w / 2 - dw / 2, y + h / 2 - dh / 2, dw, dh); g.restore(); };
+
+  function plate(g, P, text, sub){
+    g.save(); g.shadowColor = 'rgba(60,30,10,.28)'; g.shadowBlur = 22; g.shadowOffsetY = 8; g.fillStyle = '#FFF7E6'; rr(g, P.x, P.y, P.w, P.h, 18); g.fill(); g.restore();
+    g.strokeStyle = '#E5AC3E'; g.lineWidth = 3; rr(g, P.x + 8, P.y + 8, P.w - 16, P.h - 16, 12); g.stroke();
+    const k = P.h / 112, lw = 150 * k, lh = logo ? lw * logo.naturalHeight / logo.naturalWidth : 0, room = P.w - 60 * k - lw - 24;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#16324A'; let s = 42 * k; g.font = '700 ' + s + 'px Inter, system-ui, sans-serif';
+    while(g.measureText(text).width > room && s > 22){ s -= 2; g.font = '700 ' + s + 'px Inter, system-ui, sans-serif'; }
+    g.fillText(text, P.x + 32 * k, P.y + 58 * k);
+    g.fillStyle = '#E3372A'; const st = sub || 'CHINESE NEW YEAR 2027'; let ss = 16 * k, sp = sub ? 1 : 4.5 * k; const setSub = () => { g.font = '700 ' + ss + 'px Inter, system-ui, sans-serif'; try{ g.letterSpacing = sp + 'px'; }catch(e){} }; setSub(); while(g.measureText(st).width > room && ss > 9){ ss -= .5; sp = Math.max(.5, sp - .3); setSub(); } g.fillText(st, P.x + 33 * k, P.y + 86 * k); try{ g.letterSpacing = '0px'; }catch(e){}
+    if(logo) g.drawImage(logo, P.x + P.w - lw - 26 * k, P.y + P.h / 2 - lh / 2, lw, lh);
+  }
+  async function stickersOn(g, W, H){ for(const s of placed){ const im = await load(s.src); if(!im) continue; const sw = s.s * W, sh = sw / s.ar; g.save(); g.translate(s.x * W, s.y * H); g.rotate(s.r * Math.PI / 180); g.drawImage(im, -sw / 2, -sh / 2, sw, sh); g.restore(); } }
+  function seam(g, y){ const cx = ST.x + ST.w / 2, cy = y + ST.h / 2; g.fillStyle = '#FFF7E6'; g.fillRect(cx - 3, y, 6, ST.h); g.beginPath(); g.arc(cx, cy, 34, 0, 7); g.fillStyle = '#FFF7E6'; g.fill(); g.strokeStyle = '#E5AC3E'; g.lineWidth = 3; g.stroke(); if(flower) g.drawImage(flower, cx - 25, cy - 25, 50, 50); }
+  function waiting(g, x, y, w, h, label){ g.fillStyle = '#F3E2BF'; g.fillRect(x, y, w, h); g.save(); g.setLineDash([12, 10]); g.strokeStyle = 'rgba(22,50,74,.35)'; g.lineWidth = 3; g.strokeRect(x + 18, y + 18, w - 36, h - 36); g.restore(); g.fillStyle = 'rgba(22,50,74,.5)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 30px Inter, system-ui, sans-serif'; g.fillText(label, x + w / 2, y + h / 2); g.textBaseline = 'alphabetic'; }
+
+  /* the strip. o.demo paints empty numbered cells; o.stickers adds the placed stickers (for the saved picture) */
+  async function paintStrip(c, o){
+    o = o || {}; const g = c.getContext('2d'); c.width = ST.W; c.height = ST.H; const m = o.mode || mode;
+    if(m === 'finish' && base){ g.drawImage(base, 0, 0, ST.W, ST.H); }
+    else { const bg = await load(paper().src); g.fillStyle = paper().ink || '#E3372A'; g.fillRect(0, 0, ST.W, ST.H); if(bg) cover(g, bg, 0, 0, ST.W, ST.H); }
+    for(let i = 0; i < 4; i++){ const y = cellY(i), ph = o.demo ? null : lookOf(shots[i]);
+      if(m !== 'finish'){ g.save(); g.shadowColor = 'rgba(40,20,10,.3)'; g.shadowBlur = 16; g.shadowOffsetY = 5; g.fillStyle = '#FFF7E6'; g.fillRect(ST.x - 10, y - 10, ST.w + 20, ST.h + 20); g.restore(); }
+      if(m === 'strip'){ if(ph) cover(g, ph, ST.x, y, ST.w, ST.h); else waiting(g, ST.x, y, ST.w, ST.h, String(i + 1)); }
+      else if(m === 'half'){ if(ph) cover(g, ph, ST.x, y, ST.w / 2, ST.h); else waiting(g, ST.x, y, ST.w / 2, ST.h, 'Your half'); waiting(g, ST.x + ST.w / 2, y, ST.w / 2, ST.h, 'Their half'); seam(g, y); }
+      else { if(ph) cover(g, ph, ST.x + ST.w / 2, y, ST.w / 2, ST.h); seam(g, y); }
+    }
+    if(m === 'half' && !o.demo) plate(g, PLATE, caption(), 'HALF DONE · TAP FINISH A STRIP IN FAMILY PHOTO');
+    else plate(g, PLATE, o.demo ? 'The Lim Family' : caption());
+    if(o.stickers) await stickersOn(g, ST.W, ST.H);
+  }
+  /* one big photo in an illustrated frame. photo null leaves the window clear for the live camera */
+  async function paintOne(c, photo, text, o){
+    o = o || {}; const f = frame(), art = await load(f.src), g = c.getContext('2d'), W = ONE.W, H = ONE.H; c.width = W; c.height = H; g.clearRect(0, 0, W, H);
+    const x = f.win[0] * W, y = f.win[1] * H, w = (f.win[2] - f.win[0]) * W, h = (f.win[3] - f.win[1]) * H;
+    if(photo || o.hint){ g.fillStyle = '#F3E2BF'; g.fillRect(x - 4, y - 4, w + 8, h + 8); }
+    if(photo) cover(g, photo, x - 4, y - 4, w + 8, h + 8);
+    else if(o.hint){ g.fillStyle = 'rgba(22,50,74,.45)'; g.textAlign = 'center'; g.font = '600 44px Inter, system-ui, sans-serif'; g.fillText(o.hint, x + w / 2, y + h * .5); }
+    if(art) g.drawImage(art, 0, 0, W, H);
+    const ph = 112, gap = H - f.win[3] * H; plate(g, {x:(W - 640) / 2, y:Math.min(H - ph - 16, Math.max(f.win[3] * H - ph * .3, f.win[3] * H + (gap - ph) / 2)), w:640, h:ph}, text);
+    if(o.stickers) await stickersOn(g, W, H);
+  }
+  const still_ = (src, sw, sh, mirror) => { const k = Math.min(1, 2200 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const g = c.getContext('2d'); if(mirror){ g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0, c.width, c.height); return c; };
+  function fit(){ R().querySelectorAll('.view:not([hidden]) .ph-wrap').forEach(w => { const s = w.querySelector('.ph-stage'), ar = +(s.dataset.ar || .8), width = Math.max(w.classList.contains('ph-chute') ? 56 : 90, Math.min(w.clientWidth, w.clientHeight * ar)); s.style.width = width + 'px'; s.style.height = (width / ar) + 'px'; }); }
+  const setAR = () => R().querySelectorAll('.ph-start .ph-stage, .ph-done .ph-stage, .ph-printing .ph-stage').forEach(s => s.dataset.ar = size().W / size().H);
+
+  function redraw(){
+    if(!q('.ph-start').hidden){ const c = q('#ph-demo'); if(isStrip()) paintStrip(c, {demo:1}); else paintOne(c, null, 'The Lim Family', {hint:'Your family here'}); }
+    else if(!q('.ph-cam').hidden){ if(mode === 'one') paintOne(q('#ph-over'), null, caption()); }
+    else if(shots.length){ const c = q('#ph-out'); if(isStrip()) paintStrip(c); else paintOne(c, lookOf(shots[0]), caption()); }
+  }
+  const orientHTML = () => '<div class="ph-orient"><button data-o="0" aria-pressed="' + !land + '"><i class="p"></i>Portrait</button><button data-o="1" aria-pressed="' + land + '"><i class="l"></i>Landscape</button></div>';
+  const framesHTML = () => orientHTML() + '<div class="ph-frames' + (land ? ' wide' : '') + '">' + BOOTH_FRAMES.map((f, i) => '<button data-f="' + i + '" aria-pressed="' + (i === fi) + '" aria-label="' + f.name + ' frame"><i style="background-image:url(' + (land ? f.srcL : f.src) + ')"></i><span>' + f.name + '</span></button>').join('') + '</div>';
+  const papersHTML = () => '<div class="ph-papers">' + BOOTH_PAPERS.map((p, i) => '<button data-p="' + i + '" aria-pressed="' + (i === pi) + '" aria-label="' + p.name + ' paper"><i style="background-image:url(' + p.src + ')"></i><span>' + p.name + '</span></button>').join('') + '</div>';
+  function pickers(){ R().querySelectorAll('.ph-frames button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === fi)); R().querySelectorAll('.ph-papers button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === pi));
+    R().querySelectorAll('.ph-looks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === look)); R().querySelectorAll('.ph-modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+    R().querySelectorAll('[data-for]').forEach(e => e.hidden = e.dataset.for !== (isStrip() ? 'strip' : 'one')); }
+  function setMode(m){ mode = m; store.set('booth.mode', m === 'finish' ? 'half' : m); R().querySelector('.ph').dataset.mode = m; setAR(); pickers(); fit(); redraw();
+    const l = q('#ph-line'); if(l) l.textContent = (MODES[m] || MODES.half).line; const p = q('#ph-pick'); if(p) p.textContent = m === 'one' ? 'Choose A Photo' : 'Choose Photos'; q('#ph-file').multiple = m !== 'one'; }
+
+  /* ---- stickers: tap one to add it, drag to move, pinch or use the buttons to size and turn ---- */
+  function layer(){
+    const L = q('#ph-stk'); L.innerHTML = placed.map((s, i) => '<img class="stk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '" src="' + s.src + '" alt="" draggable="false" style="left:' + (s.x * 100) + '%;top:' + (s.y * 100) + '%;width:' + (s.s * 100) + '%;transform:translate(-50%,-50%) rotate(' + s.r + 'deg)">').join('');
+    q('#ph-tools').hidden = sel < 0; q('#ph-tip').textContent = placed.length ? (sel < 0 ? 'Tap a sticker to change it.' : 'Drag to move it.') : 'Tap a sticker to add it.';
+  }
+  function addSticker(st){ if(placed.length >= MAX_STICKERS){ toast('That is plenty of stickers. Remove one first.'); return; } const n = placed.length, strip = isStrip();
+    placed.push({src:st.src, ar:st.ar, x:strip ? (n % 2 ? .82 : .18) : .3 + (n % 3) * .2, y:strip ? .08 + (n % 5) * .2 : .3 + (Math.floor(n / 3) % 3) * .14, s:(st.wide ? .34 : .2) * (strip ? 1.5 : 1), r:n % 2 ? 6 : -6}); sel = placed.length - 1; sfx('tile', .5) || pip(700); layer(); }
+  function tool(k){ const s = placed[sel]; if(!s) return; if(k === 'x'){ placed.splice(sel, 1); sel = -1; } else if(k === '+') s.s = Math.min(.9, s.s * 1.18); else if(k === '-') s.s = Math.max(.08, s.s / 1.18); else if(k === 'r') s.r = (s.r + 15) % 360; layer(); }
+  function stickerTouch(){
+    const L = q('#ph-stk'), pts = new Map(); let drag = null, pinch = null;
+    const pos = e => { const r = L.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width, y:(e.clientY - r.top) / r.height}; };
+    L.addEventListener('pointerdown', e => { const t = e.target.closest('.stk'); pts.set(e.pointerId, e);
+      if(pts.size === 2 && sel >= 0){ const [a, b] = [...pts.values()]; pinch = {d:Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), a:Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), s:placed[sel].s, r:placed[sel].r}; drag = null; return; }
+      if(!t){ if(sel >= 0){ sel = -1; layer(); } return; }
+      e.preventDefault(); sel = +t.dataset.i; const p = pos(e), s = placed[sel]; drag = {dx:s.x - p.x, dy:s.y - p.y}; layer(); try{ L.setPointerCapture(e.pointerId); }catch(x){} });
+    L.addEventListener('pointermove', e => { if(!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); const s = placed[sel]; if(!s) return; const el = L.querySelector('.stk.sel');
+      if(pinch && pts.size === 2){ const [a, b] = [...pts.values()]; s.s = Math.max(.08, Math.min(.9, pinch.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / (pinch.d || 1))); s.r = pinch.r + (Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) - pinch.a) * 180 / Math.PI; }
+      else if(drag){ const p = pos(e); s.x = Math.max(0, Math.min(1, p.x + drag.dx)); s.y = Math.max(0, Math.min(1, p.y + drag.dy)); }
+      if(el) el.style.cssText = 'left:' + (s.x * 100) + '%;top:' + (s.y * 100) + '%;width:' + (s.s * 100) + '%;transform:translate(-50%,-50%) rotate(' + s.r + 'deg)'; });
+    const up = e => { pts.delete(e.pointerId); if(pts.size < 2) pinch = null; if(!pts.size) drag = null; };
+    L.addEventListener('pointerup', up); L.addEventListener('pointercancel', up);
+  }
+  function setTab(t){ R().querySelectorAll('.ph-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); R().querySelectorAll('.ph-pane').forEach(p => p.hidden = p.dataset.t !== t); if(t !== 'stickers' && sel >= 0){ sel = -1; layer(); } fit(); }
+
+  function build(){
+    fi = Math.min(BOOTH_FRAMES.length - 1, store.get('booth.frame', 0) || 0); land = !!store.get('booth.land', 0); pi = Math.min(BOOTH_PAPERS.length - 1, store.get('booth.paper', 0) || 0); mode = MODES[store.get('booth.mode', 'strip')] ? store.get('booth.mode', 'strip') : 'strip';
+    R().innerHTML = roomBar('全家福', 'Family Photo') + `<div class="play ph" data-mode="${mode}">
+      <div class="view ph-start">
+        <div class="ph-top"><div class="ph-wrap"><div class="ph-stage"><canvas class="ph-frame" id="ph-demo"></canvas></div></div>
+          <div class="ph-side-col"><span class="kick"><b>全家福</b>Photo Booth</span>
+            <div class="ph-modes">${Object.keys(MODES).map(m => '<button data-m="' + m + '"><b>' + MODES[m].name + '</b><span>' + MODES[m].line + '</span></button>').join('')}</div></div></div>
+        <div class="ph-foot"><div data-for="strip">${papersHTML()}</div><div data-for="one" class="ph-fr">${framesHTML()}</div>
+          <button class="btn" id="ph-open">Open The Camera</button><div class="ph-row even"><button class="btn line" id="ph-pick">Choose Photos</button><button class="btn line" id="ph-finish">Finish A Strip</button></div>
+          <input type="file" accept="image/*" id="ph-file" hidden><input type="file" accept="image/*" id="ph-base" hidden>
+          <p class="ph-note">Your photos stay on your phone. Nothing is sent to us.</p></div>
+      </div>
+      <div class="view ph-cam" hidden>
+        <div class="ph-wrap"><div class="ph-stage" id="ph-live"><div class="ph-other" id="ph-other"></div><div class="ph-mine"><video id="ph-video" playsinline autoplay muted></video></div><canvas class="ph-frame" id="ph-over"></canvas><b class="ph-count" id="ph-count"></b><i class="ph-flash" id="ph-flash"></i></div></div>
+        <div class="ph-thumbs" id="ph-thumbs"></div><p class="ph-status" id="ph-status"></p>
+        <div class="ph-ctrl"><button class="ph-side" id="ph-flip"><i class="flip"></i>Flip</button><button class="ph-shutter" id="ph-snap" aria-label="Start"><i></i></button><button class="ph-side" id="ph-timer"><b>3s</b>Timer</button></div>
+        <button class="link" id="ph-back">Back</button>
+      </div>
+      <div class="view ph-printing" hidden>
+        <div class="ph-booth"><div class="ph-mach"></div>
+          <div class="ph-sign"><em>全家福</em><b id="ph-pstat">Printing</b></div><span class="ph-lamp"></span>
+          <div class="ph-wrap ph-chute"><div class="ph-stage" id="ph-feed"><canvas class="ph-frame" id="ph-printc"></canvas></div></div>
+          <div class="ph-end"><button class="link" id="ph-skip">Skip</button>
+            <div class="ph-after" id="ph-after"><p class="ph-note" id="ph-halfnote2" hidden>Send this picture to your family. They open Family Photo and tap Finish A Strip.</p>
+              <button class="btn" id="ph-keep">Save The Strip</button><div class="ph-row even"><button class="btn line" id="ph-redo">Change Design</button><button class="btn line" id="ph-new">Take Another</button></div></div></div>
+        </div>
+      </div>
+      <div class="view ph-done" hidden>
+        <div class="ph-top"><div class="ph-wrap"><div class="ph-stage" id="ph-print"><canvas class="ph-frame" id="ph-out"></canvas><div class="ph-stk" id="ph-stk"></div>
+          <div class="ph-tools" id="ph-tools" hidden><button data-k="-" aria-label="Smaller">−</button><button data-k="+" aria-label="Bigger">+</button><button data-k="r" aria-label="Turn">⟳</button><button data-k="x" aria-label="Remove">✕</button></div></div></div></div>
+        <div class="ph-foot">
+          <div class="ph-tabs"><button data-t="frames">Frame</button><button data-t="look">Look</button><button data-t="stickers">Stickers</button><button data-t="name">Name</button></div>
+          <div class="ph-pane" data-t="frames"><div data-for="strip">${papersHTML()}</div><div data-for="one" class="ph-fr">${framesHTML()}</div><p class="ph-note" id="ph-baked" hidden>The paper was chosen by whoever started this strip.</p></div>
+          <div class="ph-pane" data-t="look" hidden><div class="ph-looks">${LOOKS.map(l => '<button data-l="' + l.id + '">' + l.name + '</button>').join('')}</div></div>
+          <div class="ph-pane" data-t="stickers" hidden><div class="ph-tray" id="ph-tray"></div><p class="ph-note" id="ph-tip"></p></div>
+          <div class="ph-pane" data-t="name" hidden><label class="ph-field"><span>Name on the strip</span><input id="ph-name" maxlength="26" placeholder="The Lim Family" autocomplete="off"></label></div>
+          <div class="ph-row"><button class="btn line" id="ph-again">Retake</button><button class="btn" id="ph-save">Save</button></div></div>
+      </div>
+    </div>`;
+    q('#ph-open').onclick = openCam; q('#ph-pick').onclick = () => q('#ph-file').click(); q('#ph-finish').onclick = () => q('#ph-base').click();
+    const readFile = async f => { let bmp = null; try{ bmp = await createImageBitmap(f, {imageOrientation:'from-image'}); }catch(x){ try{ bmp = await load(URL.createObjectURL(f)); }catch(y){} } return bmp; };
+    q('#ph-file').onchange = async e => { const fs = [...(e.target.files || [])].slice(0, 4); e.target.value = ''; if(!fs.length) return; audio(); await prep();
+      const got = []; for(const f of fs){ const b = await readFile(f); if(b) got.push(still_(b, b.width || b.naturalWidth, b.height || b.naturalHeight, false)); }
+      if(!got.length){ toast('That file could not be opened. Try another photo.'); return; } shots = []; lookCache = {}; for(let i = 0; i < need(); i++) shots.push(got[i % got.length]); done(); };
+    q('#ph-base').onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return; audio(); await prep(); const b = await readFile(f);
+      const w = b && (b.width || b.naturalWidth), h = b && (b.height || b.naturalHeight); if(!b || Math.abs(w / h - ST.W / ST.H) > .012){ toast('That is not a half strip. Pick the strip picture your family sent you.'); return; }
+      base = b; shots = []; lookCache = {}; setMode('finish'); toast('Their half is in. Now take yours.'); };
+    R().addEventListener('click', e => { const o = e.target.closest('.ph-orient button'); if(!o) return; land = o.dataset.o === '1'; store.set('booth.land', land ? 1 : 0); pip(600); R().querySelectorAll('.ph-fr').forEach(d => d.innerHTML = framesHTML()); setAR(); winCSS(); fit(); layer(); redraw(); });
+    R().addEventListener('click', e => { const b = e.target.closest('.ph-frames button'); if(b){ fi = +b.dataset.f; store.set('booth.frame', fi); pip(640); pickers(); winCSS(); redraw(); }
+      const p = e.target.closest('.ph-papers button'); if(p){ pi = +p.dataset.p; store.set('booth.paper', pi); pip(640); pickers(); redraw(); }
+      const m = e.target.closest('.ph-modes button'); if(m){ base = null; pip(600); setMode(m.dataset.m); }
+      const l = e.target.closest('.ph-looks button'); if(l){ look = l.dataset.l; pip(660); pickers(); redraw(); }
+      const t = e.target.closest('.ph-tabs button'); if(t) setTab(t.dataset.t); const k = e.target.closest('.ph-tools button'); if(k) tool(k.dataset.k); const s = e.target.closest('#ph-tray button'); if(s) addSticker(JSON.parse(s.dataset.s)); });
+    q('#ph-flip').onclick = () => { if(running) return; facing = facing === 'user' ? 'environment' : 'user'; startCam(); };
+    q('#ph-timer').onclick = () => { if(running) return; timer = timer === 3 ? 5 : timer === 5 ? 10 : 3; q('#ph-timer b').textContent = timer + 's'; };
+    q('#ph-snap').onclick = run; q('#ph-back').onclick = () => { stopCam(); start(); };
+    q('#ph-again').onclick = () => start(); q('#ph-skip').onclick = () => printed(); q('#ph-redo').onclick = () => { ticks.forEach(clearTimeout); ticks = []; view('ph-done'); fit(); redraw(); }; q('#ph-new').onclick = () => start(); R().addEventListener('click', e => { if(e.target.closest('[data-street]')) sfxStop('print'); }); q('#ph-name').addEventListener('input', redraw);
+    q('#ph-save').onclick = print;
+    q('#ph-keep').onclick = () => { const c = window.lastBooth; if(!c) return; const half = mode === 'half';
+      c.toBlob(b => { if(b) share({title:'Family photo', text:'', file:new File([b], half ? 'mdm-ling-half-strip.jpg' : mode === 'one' ? 'mdm-ling-family-photo.jpg' : 'mdm-ling-photo-strip.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .93); };
+    stickerTouch(); addEventListener('resize', fit);
+  }
+  async function start(){ stopCam(); if(mode === 'finish' && !base) mode = 'half'; view('ph-start'); setMode(mode); await prep(); redraw(); }
+
+  /* ---- the camera ---- */
+  function winCSS(){ const mine = q('.ph-mine'), other = q('#ph-other'), live = q('#ph-live'); if(!mine) return; live.dataset.kind = mode;
+    if(mode === 'one'){ const f = frame(); live.dataset.ar = ONE.W / ONE.H; mine.style.cssText = 'left:' + (f.win[0] * 100) + '%;top:' + (f.win[1] * 100) + '%;width:' + ((f.win[2] - f.win[0]) * 100) + '%;height:' + ((f.win[3] - f.win[1]) * 100) + '%'; other.hidden = true; }
+    else { live.dataset.ar = ST.w / ST.h; const halves = mode !== 'strip'; other.hidden = !halves; mine.style.cssText = halves ? 'top:0;height:100%;width:50%;left:' + (mode === 'finish' ? '50%' : '0') : 'inset:0;width:100%;height:100%'; other.style.cssText = 'top:0;height:100%;width:50%;left:' + (mode === 'finish' ? '0' : '50%'); }
+    q('#ph-over').hidden = mode !== 'one'; }
+  function otherHalf(i){ const o = q('#ph-other'); if(mode === 'finish' && base){ const c = document.createElement('canvas'); c.width = ST.w / 2; c.height = ST.h; c.getContext('2d').drawImage(base, ST.x * (base.width || base.naturalWidth) / ST.W, cellY(i) * (base.height || base.naturalHeight) / ST.H, ST.w / 2 * (base.width || base.naturalWidth) / ST.W, ST.h * (base.height || base.naturalHeight) / ST.H, 0, 0, c.width, c.height); o.style.backgroundImage = 'url(' + c.toDataURL('image/jpeg', .8) + ')'; o.textContent = ''; } else { o.style.backgroundImage = ''; o.textContent = 'Their half'; } }
+  function thumbs(){ const n = need(); q('#ph-thumbs').hidden = n === 1; q('#ph-thumbs').innerHTML = Array.from({length:n}, (_, i) => '<i' + (shots[i] ? ' class="got" style="background-image:url(' + shots[i].thumb + ')"' : i === shots.length ? ' class="next"' : '') + '>' + (shots[i] ? '' : i + 1) + '</i>').join('');
+    q('#ph-status').textContent = running ? 'Photo ' + Math.min(n, shots.length + 1) + ' of ' + n : n === 1 ? 'Tap the red button when everyone is in.' : mode === 'strip' ? 'Tap the red button. Four photos, one after another.' : 'Stay on your side of the flower. Four photos, one after another.'; }
+  async function openCam(){ audio(); if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('The camera is not available here. Choose photos instead.'); return; } shots = []; lookCache = {}; running = false; view('ph-cam'); winCSS(); otherHalf(0); thumbs(); fit(); await prep(); redraw(); startCam(); }
+  async function startCam(){
+    stopCam(); const v = q('#ph-video');
+    try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1080}}, audio:false}); }
+    catch(e){ stream = null; toast(e && e.name === 'NotAllowedError' ? 'The camera was not allowed. Choose photos instead.' : 'The camera is not available here. Choose photos instead.'); start(); return; }
+    if(!R().classList.contains('on') || q('.ph-cam').hidden){ stopCam(); return; }
+    v.srcObject = stream; v.classList.toggle('mirror', facing === 'user'); try{ await v.play(); }catch(e){}
+  }
+  function stopCam(){ ticks.forEach(clearTimeout); ticks = []; running = false; const c = R() && q('#ph-count'); if(c) c.textContent = ''; if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } const v = R() && q('#ph-video'); if(v) v.srcObject = null; }
+  /* what the visitor sees in the live box is what is kept: cut the video frame to the box before storing it */
+  function grab(){ const v = q('#ph-video'), box = q('.ph-mine').getBoundingClientRect(), ar = box.width / box.height, vw = v.videoWidth, vh = v.videoHeight; let sw = vw, sh = vw / ar; if(sh > vh){ sh = vh; sw = vh * ar; }
+    const c = document.createElement('canvas'); c.width = Math.round(Math.min(sw, 1600)); c.height = Math.round(c.width / ar); const g = c.getContext('2d'); if(facing === 'user'){ g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+    const t = document.createElement('canvas'); t.width = 120; t.height = Math.round(120 / ar); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); c.thumb = t.toDataURL('image/jpeg', .7); return c; }
+  function run(){
+    if(running || !stream) return; const v = q('#ph-video'); if(!v.videoWidth) return; running = true; shots = []; lookCache = {}; const c = q('#ph-count'), n = need(); thumbs();
+    const one = i => { otherHalf(i); thumbs();
+      for(let k = 0; k < timer; k++) later(() => { c.textContent = timer - k; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); pip(k === timer - 1 ? 880 : 620); }, k * 1000);
+      later(() => { c.textContent = ''; knockSound(0); const f = q('#ph-flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); shots.push(grab()); thumbs();
+        if(shots.length < n) later(() => one(i + 1), 1100); else later(() => { stopCam(); done(); }, 420); }, timer * 1000); };
+    one(0);
+  }
+  /* after the photos: straight to the designs */
+  function done(){
+    ticks.forEach(clearTimeout); ticks = []; placed = []; sel = -1; view('ph-done'); setAR(); pickers();
+    q('#ph-tray').innerHTML = BOOTH_STICKERS.concat(words).map(s => '<button data-s=\'' + JSON.stringify({src:s.src, ar:s.ar, wide:s.wide || 0}).replace(/'/g, '&#39;') + '\'' + (s.wide ? ' class="wide"' : '') + '><img src="' + s.src + '" alt="" loading="lazy"></button>').join('');
+    q('#ph-baked').hidden = mode !== 'finish'; R().querySelectorAll('.ph-done [data-for=strip]').forEach(e => { if(mode === 'finish') e.hidden = true; });
+    q('#ph-save').textContent = mode === 'half' ? 'Print My Half' : mode === 'one' ? 'Print The Photo' : 'Print The Strip';
+    q('.ph-field span').textContent = isStrip() ? 'Name on the strip' : 'Name on the frame';
+    setTab('frames'); layer(); fit(); redraw();
+  }
+  /* once the design is done: the finished picture, stickers and all, feeds out of the booth's slot in short pushes, then the colour comes up */
+  async function print(){
+    ticks.forEach(clearTimeout); ticks = []; sel = -1; layer();
+    const full = document.createElement('canvas'); if(isStrip()) await paintStrip(full, {stickers:1}); else await paintOne(full, lookOf(shots[0]), caption(), {stickers:1}); window.lastBooth = full;
+    view('ph-printing'); q('#ph-halfnote2').hidden = mode !== 'half'; q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
+    const c = q('#ph-printc'), feed = q('#ph-feed'), m = q('.ph-booth'); c.width = full.width; c.height = full.height; c.getContext('2d').drawImage(full, 0, 0);
+    feed.className = 'ph-stage'; m.classList.remove('busy'); q('#ph-pstat').textContent = 'Printing'; q('#ph-after').classList.remove('on'); q('#ph-skip').hidden = false;
+    q('#ph-keep').textContent = mode === 'half' ? 'Save My Half' : mode === 'one' ? 'Save The Photo' : 'Save The Strip'; q('#ph-halfnote2').hidden = mode !== 'half';
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){ printed(); return; }
+    void feed.offsetWidth; feed.classList.add('feeding'); m.classList.add('busy');
+    if(!sfx('print', .55)) for(let k = 0; k < 14; k++) later(() => pip(150 + (k % 2) * 26), 120 + k * 240);
+    later(() => { m.classList.remove('busy'); feed.classList.add('out'); sfx('drop', .7) || sfx('tile', .5) || pip(300); q('#ph-pstat').textContent = isStrip() ? 'Take your strip' : 'Take your photo'; }, 3600);
+    later(() => pip(880), 4500);
+    later(printed, 5300);
+  }
+  function printed(){ ticks.forEach(clearTimeout); ticks = []; if(!q('#ph-feed').classList.contains('out')) sfxStop('print'); const feed = q('#ph-feed'); if(!feed.classList.contains('out')) feed.className = 'ph-stage shown'; q('.ph-booth').classList.remove('busy');
+    q('#ph-pstat').textContent = isStrip() ? 'Take your strip' : 'Take your photo'; q('#ph-skip').hidden = true; q('#ph-after').classList.add('on'); }
+  ROOMS.photo = { open(){ if(!R().innerHTML) build(); shots = []; base = null; start(); }, close(){ stopCam(); } };
+})();
