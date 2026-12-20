@@ -27,6 +27,7 @@ function setHouse(i, scroll){
 
 /* the green door: grandma opens it and the guide slides up */
 function knockCall(){
+  themeOff();
   $('#intro').classList.add('off'); $('#scene').classList.remove('knock'); void $('#scene').offsetWidth;
   if(!still()){ $('#scene').classList.add('knock'); [0,.18,.5,.68].forEach(knockSound); }
   setTimeout(() => { $('#open').classList.add('show'); doorOpen(); }, still() ? 0 : 1100);
@@ -42,13 +43,14 @@ function knockCall(){
     $('#stage').classList.add('lift'); $('#sheet').classList.add('up'); render(true); busy = false; setHash('call'); navSync();
   }, still() ? 0 : 2500);
 }
-function leaveCall(){ stopDemo(); state.path = []; $('#guest').classList.remove('in'); $('#sheet').classList.remove('up'); $('#stage').classList.remove('lift'); $('#open').classList.remove('show'); $('#scene').classList.remove('knock'); $('#intro').classList.remove('off'); $('.scroll').scrollTop = 0; render(); setHash(''); paintChip(); navSync(); }
+function leaveCall(){ themeOn(.22); stopDemo(); state.path = []; $('#guest').classList.remove('in'); $('#sheet').classList.remove('up'); $('#stage').classList.remove('lift'); $('#open').classList.remove('show'); $('#scene').classList.remove('knock'); $('#intro').classList.remove('off'); $('.scroll').scrollTop = 0; render(); setHash(''); paintChip(); navSync(); }
 
 const entered = {};
 /* the room pictures are fetched once the street is up, not before */
 function lightRooms(){ $$('.inside[data-src]').forEach(e => { e.style.backgroundImage = 'url(' + e.dataset.src + ')'; e.removeAttribute('data-src'); }); }
 /* every other door: knock, the picture pushes in through the doorway, and the room rises */
 function knockRoom(h){
+  themeOff();
   const house = $$('.house')[cur];
   if(still()){ openRoom(h.id); busy = false; return; }
   $('#scene').classList.remove('knock'); void $('#scene').offsetWidth; $('#scene').classList.add('knock'); [0,.18,.5,.68].forEach(knockSound);
@@ -59,13 +61,15 @@ function knockRoom(h){
   setTimeout(() => { house.classList.remove('enter'); $('#stage').classList.remove('entering'); $('#scene').classList.remove('knock'); busy = false; }, 2300 + hold);
 }
 function openRoom(id, arg){
+  themeOff();
   $$('.room.on').forEach(r => r.classList.remove('on'));
   const r = $('#room-' + id); if(!r) return;
   r.classList.add('on'); r.scrollTop = 0; setHash(id); if(ROOMS[id] && ROOMS[id].open) ROOMS[id].open(arg); navSync();
   const i = HOUSES.findIndex(h => h.id === id); if(i >= 0 && i !== cur){ cur = -1; setHouse(i); $('#track').scrollLeft = i * $('#track').clientWidth; }
 }
-function closeRoom(){ $$('.room.on').forEach(r => { r.classList.remove('on'); const id = r.id.slice(5); if(ROOMS[id] && ROOMS[id].close) ROOMS[id].close(); }); setHash(''); paintChip(); navSync(); }
+function closeRoom(){ const was = !!$('.room.on'); $$('.room.on').forEach(r => { r.classList.remove('on'); const id = r.id.slice(5); if(ROOMS[id] && ROOMS[id].close) ROOMS[id].close(); }); setHash(''); paintChip(); navSync(); if(was) themeOn(.22); }
 /* go from anywhere to a door's content, used by links between rooms */
+const atHome = () => !$('.room.on') && !$('#sheet').classList.contains('up');
 function goTo(id, arg){ audio(); if(id === 'call'){ closeRoom(); setHouse(0, true); if(!$('#sheet').classList.contains('up')){ busy = true; knockCall(); } return; }
   if($('#sheet').classList.contains('up')) leaveCall(); openRoom(id, arg); }
 /* The phone's Back button. One history step stands for "away from the street": Back closes a pop-up first, then the room,
@@ -100,7 +104,9 @@ document.addEventListener('click', e => { if(e.target.closest('[data-street]')){
   $('#knock').onclick = () => { if(busy) return; busy = true; audio(); const h = HOUSES[cur]; h.id === 'call' ? knockCall() : knockRoom(h); };
   $('#home').onclick = () => { leaveCall(); pip(520); };
   muted = store.get('muted', false); $('#mute').setAttribute('aria-pressed', muted);
-  $('#mute').onclick = () => { muted = !muted; store.set('muted', muted); $('#mute').setAttribute('aria-pressed', muted); if(!muted){ audio(); pip(700); } };
+  $('#mute').onclick = () => { muted = !muted; store.set('muted', muted); $('#mute').setAttribute('aria-pressed', muted); if(muted) themeOff(); else { audio(); pip(700); if(atHome()) themeOn(.3); } };
+  /* the first tap anywhere on the street starts the theme */
+  document.addEventListener('pointerdown', e => { if(e.target.closest('#mute') || theme || !atHome()) return; audio(); themeOn(.3); }, {capture:true});
   const st = $('#stage'), hash = location.hash.slice(1), deep = /^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo)/.test(hash);
   /* a shared link goes straight to its room, with no opening in the way */
   if(deep){ st.classList.add('ready');
