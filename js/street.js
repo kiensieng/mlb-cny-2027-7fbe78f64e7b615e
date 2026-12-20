@@ -105,8 +105,12 @@ document.addEventListener('click', e => { if(e.target.closest('[data-street]')){
   $('#home').onclick = () => { leaveCall(); pip(520); };
   muted = store.get('muted', false); $('#mute').setAttribute('aria-pressed', muted);
   $('#mute').onclick = () => { muted = !muted; store.set('muted', muted); $('#mute').setAttribute('aria-pressed', muted); if(muted) themeOff(); else { audio(); pip(700); if(atHome()) themeOn(.3); } };
-  /* the first tap anywhere on the street starts the theme */
-  document.addEventListener('pointerdown', e => { if(e.target.closest('#mute') || theme || !atHome()) return; audio(); themeOn(.3); }, {capture:true});
+  /* the theme tries to start the moment the home page loads (20 Dec 2026). Most phones and browsers refuse sound until the visitor has touched the page,
+     so when the try is refused it starts on the very first touch, key or click anywhere, whichever comes first */
+  const wake = e => { if((e && e.target && e.target.closest && e.target.closest('#mute')) || !atHome() || muted) return; audio(); themeOn(.3);
+    if(ac && ac.state === 'running') ['pointerdown','touchend','click','keydown'].forEach(n => document.removeEventListener(n, wake, true)); };
+  ['pointerdown','touchend','click','keydown'].forEach(n => document.addEventListener(n, wake, true));
+  if(!muted && !/^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo)/.test(location.hash.slice(1))){ audio(); themeOn(.3); }
   const st = $('#stage'), hash = location.hash.slice(1), deep = /^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo)/.test(hash);
   /* a shared link goes straight to its room, with no opening in the way */
   if(deep){ st.classList.add('ready');
