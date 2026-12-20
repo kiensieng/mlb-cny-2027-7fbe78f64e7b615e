@@ -40,10 +40,10 @@
 
   /* ---------------- THE GAMES ROOM ---------------- */
   ROOMS.games = { open(){
-    const open = RN.state === 'open', lead = !open ? 'Five games, here whenever you like.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is your ticket in the draw." : "This week's ticket game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
+    const open = RN.state === 'open', lead = !open ? 'Six games, here whenever you like.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is your ticket in the draw." : "This week's ticket game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
     const list = GAMES.slice().sort((x, y) => (y.id === WEEK_GAME) - (x.id === WEEK_GAME));
     R('games').innerHTML = roomBar('玩一玩', 'The Games Room') + '<div class="gm"><p class="gm-lead">' + lead + '</p><div class="gm-list">' +
-      list.map(g => '<button class="gm-card' + (open && WEEK_GAME === g.id ? ' wk' : '') + '" data-go="' + g.id + '"><b>' + g.cn + '</b><span><strong>' + g.en + '</strong>' + g.line + '</span>' + (open && WEEK_GAME === g.id ? '<em>This week\'s ticket</em>' : '') + '</button>').join('') +
+      list.map(g => '<button class="gm-card' + (open && WEEK_GAME === g.id ? ' wk' : '') + '" data-go="' + g.id + '"><b>' + (g.cn.length === 4 ? g.cn.slice(0, 2) + '<br>' + g.cn.slice(2) : g.cn) + '</b><span><strong>' + g.en + '</strong>' + g.line + '</span>' + (open && WEEK_GAME === g.id ? '<em>This week\'s ticket</em>' : '') + '</button>').join('') +
       '<button class="gm-card fam" data-go="shout"><b>大家玩</b><span><strong>Shout It Out</strong>For the whole family. One phone, the whole room, no ticket.</span><em>With the family</em></button></div></div>';
   } };
 
@@ -153,7 +153,7 @@
           <div class="sp-wrap"><div class="sp-pic"><img class="sp-img" src="assets/rooms/wrong.jpg" draggable="false" alt=""></div></div>
           <div class="sp-cap"><b></b><span></span></div>
         </div>` + endHTML() + '</div>';
-      wire(ID, start);
+      wire(ID, start); q(ID, '.g-again').textContent = 'Next Room';
       q(ID, '.sp-pic').addEventListener('pointerdown', e => { if(over) return; e.preventDefault(); const r = q(ID, '.sp-pic').getBoundingClientRect(); hit((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
       addEventListener('resize', fit);
     }
@@ -180,5 +180,101 @@
         list: left.length ? '<small>What you missed</small><ul class="sp-list">' + left.slice(0, 1).map(w => '<li><b>' + w.t + '</b><span>' + w.d + '</span></li>').join('') + '</ul>' + (left.length > 1 ? '<p class="sp-more">And ' + (left.length - 1) + ' more. Play again to find ' + (left.length === 2 ? 'it' : 'them') + '.</p>' : '') : ''});
     }
     ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); q(ID, '.sp-thumb').src = WRONG_ROOMS[nextRoom()].img; WRONG_ROOMS.forEach(r => { new Image().src = r.img; }); }, close(){ over = true; cancelAnimationFrame(raf); } };
+  })();
+  /* ---------------- UP THE MOUNTAIN (21 Dec 2026): the goat hops up the cliffs for as long as the player can keep going ---------------- */
+  (function(){
+    const ID = 'goat', G = gameOf(ID), DX = 84, DY = 72, LW = 118, GS = 62, IM = {};
+    const RANKS = [{min:0, cn:'小羊', en:'Kid Goat'}, {min:25, cn:'山羊', en:'Mountain Goat'}, {min:75, cn:'领头羊', en:'Lead Goat'}, {min:150, cn:'步步高升', en:'Higher With Every Step'}];
+    let cv, g, W = 0, H = 0, ledges, at, steps, packets, time, over, raf, last, hop, cam, face, drop, started, floats, clouds, puffs = [], sparks = [], land = 0;
+    const pic = n => { if(!IM[n]){ IM[n] = new Image(); IM[n].src = 'assets/goat/' + n + '.webp'; } return IM[n]; };
+    function build(){
+      R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
+        startHTML(G, '<div class="gt-art"><img class="gt-c" src="assets/goat/cloud.webp" alt=""><img class="gt-l2" src="assets/goat/ledge2.webp" alt=""><img class="gt-l1" src="assets/goat/ledge1.webp" alt=""><img class="gt-g" src="assets/goat/leap.webp" alt=""><img class="gt-p" src="assets/goat/packet.webp" alt=""></div>',
+          'Year Of The Goat', 'How high can you climb', 'Tap left or right to hop to the next ledge. Pick the wrong side and the goat falls. Keep moving, the clock is running.') + `
+        <div class="view gt-game" hidden>
+          <div class="hud"><div class="gt-steps"><b class="gt-n">0</b><span>steps</span></div><div class="gt-bar"><i></i></div><div class="pk"><i></i><b class="gt-pk">0</b></div></div>
+          <div class="gt-stage"><canvas aria-label="The goat on the cliffs"></canvas><p class="gt-tip">Tap the side the next ledge is on</p></div>
+          <div class="gt-keys"><button class="gt-l" aria-label="Hop left">Left</button><button class="gt-r" aria-label="Hop right">Right</button></div>
+        </div>` + endHTML() + '</div>';
+      wire(ID, start); cv = q(ID, 'canvas'); g = cv.getContext('2d');
+      const press = d => e => { e.preventDefault(); move(d); };
+      q(ID, '.gt-l').addEventListener('pointerdown', press(-1)); q(ID, '.gt-r').addEventListener('pointerdown', press(1));
+      cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); move(e.clientX < r.left + r.width / 2 ? -1 : 1); });
+      document.addEventListener('keydown', e => { if(over || !R(ID).classList.contains('on')) return; if(e.key === 'ArrowLeft') move(-1); else if(e.key === 'ArrowRight') move(1); });
+      addEventListener('resize', size);
+      ['stand','leap','fall','packet','orange','ledge1','ledge2','ledge3','cloud'].forEach(pic);
+    }
+    function size(){ if(!cv) return; const r = cv.parentNode.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); }
+    function grow(){ while(ledges.length < at + 16){ if(at > 40) ledges[at - 30] = ledges[at - 30] && {c:ledges[at - 30].c, art:ledges[at - 30].art, item:null}; const p = ledges[ledges.length - 1], n = ledges.length; let d = Math.random() < .5 ? -1 : 1; if(Math.abs(p.c + d) > 2) d = -d; const r = Math.random();
+      ledges.push({c:p.c + d, art:'ledge' + (1 + Math.floor(Math.random() * 3)), item: n > 3 && r < .16 ? 'packet' : n > 10 && r > .93 ? 'orange' : null}); } }
+    const px = l => l.c * DX, py = i => -i * DY;
+    function start(){
+      view(ID, 'gt-game'); size(); ledges = [{c:0, art:'ledge3', item:null}]; at = 0; steps = 0; packets = 0; time = 100; over = false; hop = null; drop = null; started = false; face = 1; floats = []; puffs = []; sparks = []; land = 0; grow();
+      cam = {x:0, y:0}; clouds = [0,1,2,3,4].map(i => ({x:(i * 173) % 400 - 60, y:i * 190 - 300, s:.7 + (i % 3) * .25}));
+      q(ID, '.gt-n').textContent = '0'; q(ID, '.gt-pk').textContent = '0'; q(ID, '.gt-tip').hidden = false; q(ID, '.gt-bar i').style.transform = 'scaleX(1)';
+      cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
+    }
+    function move(d){
+      if(over || drop) return; audio(); const cur = ledges[at], nx = ledges[at + 1]; face = d; started = true; q(ID, '.gt-tip').hidden = true;
+      if(nx.c - cur.c !== d){ drop = {x:px(cur) + d * DX, y:py(at) - DY * .6, vy:-160, t:0, fx:px(cur), fy:py(at)}; buzz(); return; }
+      hop = {fx:px(cur), fy:py(at), t:0}; at++; steps++; time = Math.min(100, time + 8); pip(420 + (steps % 10) * 34); grow();
+      if(nx.item === 'packet'){ packets++; nx.item = null; coin(); floats.push({t:0, s:'+1', x:px(nx), y:py(at)}); for(let k = 0; k < 9; k++) sparks.push({t:0, x:px(nx), y:py(at) - 26, vx:(Math.random() - .5) * 150, vy:-60 - Math.random() * 110, c:k % 2 ? '#E5AC3E' : '#E3372A'}); q(ID, '.gt-pk').textContent = packets; }
+      else if(nx.item === 'orange'){ time = Math.min(100, time + 35); nx.item = null; chime(); floats.push({t:0, s:'More time', x:px(nx), y:py(at)}); }
+      if(steps % 25 === 0) floats.push({t:0, s:steps + ' · 步步高升', x:px(nx), y:py(at) - 40, big:1});
+      q(ID, '.gt-n').textContent = steps;
+    }
+    function loop(now){
+      if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if(started && !drop){ time -= dt * Math.min(44, 13 + steps * .11); if(time <= 0){ time = 0; drop = {x:px(ledges[at]), y:py(at), vy:-220, t:0, same:1}; buzz(); } }
+      q(ID, '.gt-bar i').style.transform = 'scaleX(' + (time / 100).toFixed(3) + ')'; q(ID, '.gt-bar').classList.toggle('low', time < 30);
+      if(hop){ hop.t += dt / .1; if(hop.t >= 1){ hop = null; land = 1; puffs.push({t:0, x:px(ledges[at]), y:py(at)}); } }
+      let gx = px(ledges[at]), gy = py(at), sprite = 'stand';
+      if(hop){ const k = hop.t; gx = hop.fx + (gx - hop.fx) * k; gy = hop.fy + (gy - hop.fy) * k - Math.sin(Math.PI * k) * 24; sprite = 'leap'; }
+      if(drop){ drop.t += dt; drop.vy += 1500 * dt; if(!drop.same && drop.t < .12){ const k = drop.t / .12; gx = drop.fx + (drop.x - drop.fx) * k; gy = drop.fy + (drop.y - drop.fy) * k; } else { drop.y += drop.vy * dt; gx = drop.x; gy = drop.y; } sprite = 'fall'; if(drop.t > .95){ end(); return; } }
+      const tx = px(ledges[at]), ty = py(at); cam.x += (tx - cam.x) * Math.min(1, dt * 9); cam.y += (ty - cam.y) * Math.min(1, dt * 9);
+      draw(gx, gy, sprite, dt); raf = requestAnimationFrame(loop);
+    }
+    /* the sky changes as the goat climbs: morning, noon, sunset, then a night of stars and lanterns */
+    const SKY = [[0, [191,230,242], [255,233,207]], [60, [150,208,238], [255,240,214]], [130, [255,170,120], [255,222,170]], [200, [60,52,110], [228,120,110]], [280, [22,28,66], [70,52,120]]];
+    const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)), rgb = c => 'rgb(' + c.join(',') + ')';
+    function skyAt(s){ let i = 0; while(i < SKY.length - 2 && s >= SKY[i + 1][0]) i++; const A = SKY[i], B = SKY[i + 1], k = Math.max(0, Math.min(1, (s - A[0]) / (B[0] - A[0]))); return [mix(A[1], B[1], k), mix(A[2], B[2], k)]; }
+    function draw(gx, gy, sprite, dt){
+      const ox = W / 2 - cam.x, oy = H * .64 - cam.y, now = performance.now(), sk = skyAt(steps), night = Math.max(0, Math.min(1, (steps - 170) / 80));
+      const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, rgb(sk[0])); sky.addColorStop(1, rgb(sk[1])); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      if(night > 0){ g.fillStyle = '#FFF6D8'; for(let i = 0; i < 46; i++){ const x = (i * 97.3 + 13) % W, y = (i * 57.7 + 29 - cam.y * .03) % (H * .9), tw = .45 + .55 * Math.sin(now / 600 + i * 1.7); g.globalAlpha = night * tw * .9; g.fillRect(x, (y + H) % H, i % 5 ? 1.6 : 2.6, i % 5 ? 1.6 : 2.6); } g.globalAlpha = 1; }
+      /* the sun sinks and reddens, then a moon takes its place */
+      const sunY = H * (.16 + Math.min(1, steps / 200) * .3), sunC = steps < 110 ? '#FFE9A8' : '#FF9E6B';
+      if(night < 1){ g.globalAlpha = 1 - night; const hal = g.createRadialGradient(W * .78, sunY, 4, W * .78, sunY, 90); hal.addColorStop(0, 'rgba(255,240,190,.75)'); hal.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = hal; g.fillRect(W * .78 - 90, sunY - 90, 180, 180); g.fillStyle = sunC; g.beginPath(); g.arc(W * .78, sunY, 26, 0, 7); g.fill(); g.globalAlpha = 1; }
+      if(night > 0){ g.globalAlpha = night; g.fillStyle = '#FFF3CF'; g.beginPath(); g.arc(W * .22, H * .16, 22, 0, 7); g.fill(); g.fillStyle = rgb(sk[0]); g.beginPath(); g.arc(W * .22 + 9, H * .16 - 5, 19, 0, 7); g.fill(); g.globalAlpha = 1; }
+      /* three ranges of hills, each sliding down more slowly than the one in front */
+      const dark = 1 - night * .55;
+      [[[196,226,222], .035, 120, .9, 150], [[160,206,196], .06, 92, 1.5, 96], [[118,178,160], .1, 66, 2.3, 44]].forEach((m, k) => { const base = H - m[4] + Math.min(H * .5, -cam.y * m[1]); if(base - m[2] > H) return;
+        g.fillStyle = rgb(m[0].map(v => Math.round(v * dark))); g.beginPath(); g.moveTo(0, H);
+        for(let x = 0; x <= W + 12; x += 12) g.lineTo(x, base - m[2] * (.5 + .3 * Math.sin((x + cam.x * m[1] * 4) * .009 * m[3] + k * 2.1) + .2 * Math.sin((x + cam.x * m[1] * 4) * .023 * m[3] + k))); g.lineTo(W, H); g.fill(); });
+      const cl = pic('cloud'); g.globalAlpha = 1 - night * .6; clouds.forEach(c => { const yy = ((c.y - cam.y * .35) % (H + 160) + H + 160) % (H + 160) - 80, xx = ((c.x - cam.x * .2 + now * .004 * c.s) % (W + 200) + W + 200) % (W + 200) - 100; if(cl.complete && cl.naturalWidth) g.drawImage(cl, xx, yy, 110 * c.s, 110 * c.s * cl.naturalHeight / cl.naturalWidth); }); g.globalAlpha = 1;
+      /* lanterns strung between the ledges on every tenth step, lit at night */
+      for(let i = Math.max(1, at - 6); i < Math.min(ledges.length, at + 11); i++){ if(i % 10) continue; const x = ox + px(ledges[i]), y = oy + py(i) + 26, sw = Math.sin(now / 700 + i) * 3;
+        g.strokeStyle = 'rgba(120,60,30,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + sw, y); g.stroke();
+        if(night > 0){ const gl = g.createRadialGradient(x + sw, y + 9, 2, x + sw, y + 9, 34); gl.addColorStop(0, 'rgba(255,190,90,' + (.55 * night) + ')'); gl.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = gl; g.fillRect(x + sw - 34, y - 25, 68, 68); }
+        g.fillStyle = '#E3372A'; g.beginPath(); g.ellipse(x + sw, y + 9, 8, 10, 0, 0, 7); g.fill(); g.fillStyle = '#E5AC3E'; g.fillRect(x + sw - 4, y - 2, 8, 2.5); g.fillRect(x + sw - 4, y + 18, 8, 2.5); g.fillRect(x + sw - .7, y + 20, 1.4, 7); }
+      for(let i = Math.max(0, at - 6); i < Math.min(ledges.length, at + 11); i++){ const l = ledges[i], im = pic(l.art), x = ox + px(l), y = oy + py(i), next = i === at + 1 && !drop;
+        if(im.complete && im.naturalWidth){ const h = LW * im.naturalHeight / im.naturalWidth; g.drawImage(im, x - LW / 2, y - h * .2, LW, h); }
+        if(i > 0 && i % 25 === 0){ g.font = '700 10px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(i, x, y + 22); }
+        if(l.item){ const it = pic(l.item); if(it.complete && it.naturalWidth){ const w = l.item === 'packet' ? 24 : 30, h = w * it.naturalHeight / it.naturalWidth, by = Math.sin(now / 260 + i) * 2.5;
+          const gl = g.createRadialGradient(x, y - h / 2, 2, x, y - h / 2, 26); gl.addColorStop(0, 'rgba(255,225,140,.7)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); g.fillStyle = gl; g.fillRect(x - 26, y - h / 2 - 26, 52, 52); g.drawImage(it, x - w / 2, y - h - 2 + by, w, h); } } }
+      /* the goat: a soft shadow on the ledge, a squash as it lands */
+      if(sprite !== 'fall'){ g.fillStyle = 'rgba(40,30,20,.22)'; g.beginPath(); g.ellipse(ox + px(ledges[at]), oy + py(at) + 5, hop ? 12 : 19, 4, 0, 0, 7); g.fill(); }
+      land = Math.max(0, land - dt * 6);
+      const sp = pic(sprite); if(sp.complete && sp.naturalWidth){ const h = GS * sp.naturalHeight / sp.naturalWidth, sq = sprite === 'stand' ? land * .16 : 0; g.save(); g.translate(ox + gx, oy + gy + 6); if(face < 0) g.scale(-1, 1); if(sprite === 'fall') g.rotate(Math.min(1.2, (drop ? drop.t : 0) * 3)); g.scale(1 + sq, 1 - sq); g.drawImage(sp, -GS / 2, -h, GS, h); g.restore(); }
+      puffs = puffs.filter(p => (p.t += dt) < .45); puffs.forEach(p => { const k = p.t / .45; g.globalAlpha = (1 - k) * .55; g.fillStyle = '#FFF8E8'; [-1, 1].forEach(s => { g.beginPath(); g.arc(ox + p.x + s * (10 + k * 16), oy + p.y + 2 - k * 6, 5 * (1 - k * .4), 0, 7); g.fill(); }); g.globalAlpha = 1; });
+      sparks = sparks.filter(p => (p.t += dt) < .6); sparks.forEach(p => { const k = p.t / .6; g.globalAlpha = 1 - k; g.fillStyle = p.c; g.fillRect(ox + p.x + p.vx * p.t, oy + p.y + p.vy * p.t + 260 * p.t * p.t, 3.2, 3.2); g.globalAlpha = 1; });
+      floats = floats.filter(f => (f.t += dt) < 1.1); floats.forEach(f => { g.globalAlpha = Math.max(0, 1 - f.t / 1.1); g.textAlign = 'center'; g.font = (f.big ? '900 22px "Noto Serif SC", ' : '700 14px ') + 'Inter, system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(f.s, ox + f.x, oy + f.y - 58 - f.t * 30); g.fillStyle = f.big ? '#E3372A' : '#16324A'; g.fillText(f.s, ox + f.x, oy + f.y - 58 - f.t * 30); g.globalAlpha = 1; });
+    }
+    function end(){
+      over = true; cancelAnimationFrame(raf); const best = store.get('best.goat', 0) || 0, rk = rankOf(RANKS, steps); if(steps > best) store.set('best.goat', steps);
+      finish(ID, {n:packets, unit:packets === 1 ? 'red packet' : 'red packets', cn:rk.cn, en:rk.en,
+        sum:'You climbed ' + steps + (steps === 1 ? ' step.' : ' steps.') + (steps > best && best ? ' A new best.' : best ? ' Your best is ' + Math.max(best, steps) + '.' : '')});
+    }
+    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.goat', 0); if(b) q(ID, '.g-tick').textContent = 'Your best climb: ' + b + ' steps. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); }, peek(){ return over || drop ? 0 : ledges[at + 1].c - ledges[at].c; }, auto(n){ for(let i = 0; i < n && !over && !drop; i++){ move(ledges[at + 1].c - ledges[at].c); hop = null; } return {steps, packets, ledges:ledges.length, time:Math.round(time), floats:floats.length, sparks:sparks.length, cols:[Math.min(...ledges.slice(-200).map(l => l.c)), Math.max(...ledges.slice(-200).map(l => l.c))]}; } };
   })();
 })();

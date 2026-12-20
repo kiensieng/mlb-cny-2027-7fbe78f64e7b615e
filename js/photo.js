@@ -16,6 +16,8 @@
   const ST = {W:720, H:2100, x:50, w:620, h:410, top:150, gap:18};
   const cellY = i => ST.top + i * (ST.h + ST.gap);
   const PLATE = {x:50, y:1880, w:620, h:150};
+  const INVITE = "You're invited to finish our Reunion Strip. Save the picture I sent, open this link, tap Finish A Strip and choose that picture. Then take your half.";
+  const inviteURL = () => location.origin + location.pathname + '#photo-finish';
   const MODES = {
     strip:{name:'Photo Strip', line:'Four photos on one festive strip.'},
     half:{name:'Reunion Strip', line:'You take half of each photo. Family far away takes the other half.'},
@@ -62,6 +64,8 @@
   }
   const cover = (g, im, x, y, w, h) => { const iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight, k = Math.max(w / iw, h / ih), dw = iw * k, dh = ih * k; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(im, x + w / 2 - dw / 2, y + h / 2 - dh / 2, dw, dh); g.restore(); };
 
+  /* the day the picture was made, so the strip works as a keepsake */
+  const today = () => { const d = new Date(); return d.getDate() + ' ' + ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()] + ' ' + d.getFullYear(); };
   function plate(g, P, text, sub){
     g.save(); g.shadowColor = 'rgba(60,30,10,.28)'; g.shadowBlur = 22; g.shadowOffsetY = 8; g.fillStyle = '#FFF7E6'; rr(g, P.x, P.y, P.w, P.h, 18); g.fill(); g.restore();
     g.strokeStyle = '#E5AC3E'; g.lineWidth = 3; rr(g, P.x + 8, P.y + 8, P.w - 16, P.h - 16, 12); g.stroke();
@@ -69,7 +73,7 @@
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#16324A'; let s = 42 * k; g.font = '700 ' + s + 'px Inter, system-ui, sans-serif';
     while(g.measureText(text).width > room && s > 22){ s -= 2; g.font = '700 ' + s + 'px Inter, system-ui, sans-serif'; }
     g.fillText(text, P.x + 32 * k, P.y + 58 * k);
-    g.fillStyle = '#E3372A'; const st = sub || 'CHINESE NEW YEAR 2027'; let ss = 16 * k, sp = sub ? 1 : 4.5 * k; const setSub = () => { g.font = '700 ' + ss + 'px Inter, system-ui, sans-serif'; try{ g.letterSpacing = sp + 'px'; }catch(e){} }; setSub(); while(g.measureText(st).width > room && ss > 9){ ss -= .5; sp = Math.max(.5, sp - .3); setSub(); } g.fillText(st, P.x + 33 * k, P.y + 86 * k); try{ g.letterSpacing = '0px'; }catch(e){}
+    g.fillStyle = '#E3372A'; const st = sub || 'CHINESE NEW YEAR · ' + today(); let ss = 16 * k, sp = sub ? 1 : 4.5 * k; const setSub = () => { g.font = '700 ' + ss + 'px Inter, system-ui, sans-serif'; try{ g.letterSpacing = sp + 'px'; }catch(e){} }; setSub(); while(g.measureText(st).width > room && ss > 9){ ss -= .5; sp = Math.max(.5, sp - .3); setSub(); } g.fillText(st, P.x + 33 * k, P.y + 86 * k); try{ g.letterSpacing = '0px'; }catch(e){}
     if(logo) g.drawImage(logo, P.x + P.w - lw - 26 * k, P.y + P.h / 2 - lh / 2, lw, lh);
   }
   async function stickersOn(g, W, H){ for(const s of placed){ const im = await load(s.src); if(!im) continue; const sw = s.s * W, sh = sw / s.ar; g.save(); g.translate(s.x * W, s.y * H); g.rotate(s.r * Math.PI / 180); g.drawImage(im, -sw / 2, -sh / 2, sw, sh); g.restore(); } }
@@ -78,7 +82,7 @@
 
   /* the strip. o.demo paints empty numbered cells; o.stickers adds the placed stickers (for the saved picture) */
   async function paintStrip(c, o){
-    o = o || {}; const g = c.getContext('2d'); c.width = ST.W; c.height = ST.H; const m = o.mode || mode;
+    o = o || {}; const g = c.getContext('2d'), S = o.scale || 1; c.width = ST.W * S; c.height = ST.H * S; g.setTransform(S, 0, 0, S, 0, 0); const m = o.mode || mode;
     if(m === 'finish' && base){ g.drawImage(base, 0, 0, ST.W, ST.H); }
     else { const bg = await load(paper().src); g.fillStyle = paper().ink || '#E3372A'; g.fillRect(0, 0, ST.W, ST.H); if(bg) cover(g, bg, 0, 0, ST.W, ST.H); }
     for(let i = 0; i < 4; i++){ const y = cellY(i), ph = o.demo ? null : lookOf(shots[i]);
@@ -93,7 +97,7 @@
   }
   /* one big photo in an illustrated frame. photo null leaves the window clear for the live camera */
   async function paintOne(c, photo, text, o){
-    o = o || {}; const f = frame(), art = await load(f.src), g = c.getContext('2d'), W = ONE.W, H = ONE.H; c.width = W; c.height = H; g.clearRect(0, 0, W, H);
+    o = o || {}; const f = frame(), art = await load(f.src), g = c.getContext('2d'), W = ONE.W, H = ONE.H, S = o.scale || 1; c.width = W * S; c.height = H * S; g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H);
     const x = f.win[0] * W, y = f.win[1] * H, w = (f.win[2] - f.win[0]) * W, h = (f.win[3] - f.win[1]) * H;
     if(photo || o.hint){ g.fillStyle = '#F3E2BF'; g.fillRect(x - 4, y - 4, w + 8, h + 8); }
     if(photo) cover(g, photo, x - 4, y - 4, w + 8, h + 8);
@@ -148,6 +152,7 @@
     fi = Math.min(BOOTH_FRAMES.length - 1, store.get('booth.frame', 0) || 0); land = !!store.get('booth.land', 0); pi = Math.min(BOOTH_PAPERS.length - 1, store.get('booth.paper', 0) || 0); mode = MODES[store.get('booth.mode', 'strip')] ? store.get('booth.mode', 'strip') : 'strip';
     R().innerHTML = roomBar('全家福', 'Family Photo') + `<div class="play ph" data-mode="${mode}">
       <div class="view ph-start">
+        <p class="ph-invited" id="ph-invited" hidden><b>You're invited to finish a Reunion Strip.</b> Tap Finish A Strip and choose the picture your family sent you.</p>
         <div class="ph-top"><div class="ph-wrap"><div class="ph-stage"><canvas class="ph-frame" id="ph-demo"></canvas></div></div>
           <div class="ph-side-col"><span class="kick"><b>全家福</b>Photo Booth</span>
             <div class="ph-modes">${Object.keys(MODES).map(m => '<button data-m="' + m + '"><b>' + MODES[m].name + '</b><span>' + MODES[m].line + '</span></button>').join('')}</div></div></div>
@@ -167,8 +172,8 @@
           <div class="ph-sign"><em>全家福</em><b id="ph-pstat">Printing</b></div><span class="ph-lamp"></span>
           <div class="ph-wrap ph-chute"><div class="ph-stage" id="ph-feed"><canvas class="ph-frame" id="ph-printc"></canvas></div></div>
           <div class="ph-end"><button class="link" id="ph-skip">Skip</button>
-            <div class="ph-after" id="ph-after"><p class="ph-note" id="ph-halfnote2" hidden>Send this picture to your family. They open Family Photo and tap Finish A Strip.</p>
-              <button class="btn" id="ph-keep">Save The Strip</button><div class="ph-row even"><button class="btn line" id="ph-redo">Change Design</button><button class="btn line" id="ph-new">Take Another</button></div></div></div>
+            <div class="ph-after" id="ph-after"><p class="ph-note" id="ph-halfnote2" hidden>Send this picture and the invite to your family. They open the link and add their half.</p>
+              <button class="btn" id="ph-keep">Save The Strip</button><button class="btn line" id="ph-invite" hidden>Copy The Invite</button><div class="ph-row even"><button class="btn line" id="ph-redo">Change Design</button><button class="btn line" id="ph-new">Take Another</button></div></div></div>
         </div>
       </div>
       <div class="view ph-done" hidden>
@@ -203,7 +208,8 @@
     q('#ph-again').onclick = () => start(); q('#ph-skip').onclick = () => printed(); q('#ph-redo').onclick = () => { ticks.forEach(clearTimeout); ticks = []; view('ph-done'); fit(); redraw(); }; q('#ph-new').onclick = () => start(); R().addEventListener('click', e => { if(e.target.closest('[data-street]')) sfxStop('print'); }); q('#ph-name').addEventListener('input', redraw);
     q('#ph-save').onclick = print;
     q('#ph-keep').onclick = () => { const c = window.lastBooth; if(!c) return; const half = mode === 'half';
-      c.toBlob(b => { if(b) share({title:'Family photo', text:'', file:new File([b], half ? 'mdm-ling-half-strip.jpg' : mode === 'one' ? 'mdm-ling-family-photo.jpg' : 'mdm-ling-photo-strip.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .93); };
+      c.toBlob(b => { if(b) share({title:'Family photo', text: half ? INVITE : '', url: half ? inviteURL() : '', file:new File([b], half ? 'mdm-ling-half-strip.jpg' : mode === 'one' ? 'mdm-ling-family-photo.jpg' : 'mdm-ling-photo-strip.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .95); };
+    q('#ph-invite').onclick = async () => { const t = INVITE + ' ' + inviteURL(); try{ await navigator.clipboard.writeText(t); toast('Invite copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } };
     stickerTouch(); addEventListener('resize', fit);
   }
   async function start(){ stopCam(); if(mode === 'finish' && !base) mode = 'half'; view('ph-start'); setMode(mode); await prep(); redraw(); }
@@ -227,7 +233,7 @@
   function stopCam(){ ticks.forEach(clearTimeout); ticks = []; running = false; const c = R() && q('#ph-count'); if(c) c.textContent = ''; if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } const v = R() && q('#ph-video'); if(v) v.srcObject = null; }
   /* what the visitor sees in the live box is what is kept: cut the video frame to the box before storing it */
   function grab(){ const v = q('#ph-video'), box = q('.ph-mine').getBoundingClientRect(), ar = box.width / box.height, vw = v.videoWidth, vh = v.videoHeight; let sw = vw, sh = vw / ar; if(sh > vh){ sh = vh; sw = vh * ar; }
-    const c = document.createElement('canvas'); c.width = Math.round(Math.min(sw, 1600)); c.height = Math.round(c.width / ar); const g = c.getContext('2d'); if(facing === 'user'){ g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+    const c = document.createElement('canvas'); c.width = Math.round(Math.min(sw, 1920)); c.height = Math.round(c.width / ar); const g = c.getContext('2d'); if(facing === 'user'){ g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, c.width, c.height);
     const t = document.createElement('canvas'); t.width = 120; t.height = Math.round(120 / ar); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); c.thumb = t.toDataURL('image/jpeg', .7); return c; }
   function run(){
     if(running || !stream) return; const v = q('#ph-video'); if(!v.videoWidth) return; running = true; shots = []; lookCache = {}; const c = q('#ph-count'), n = need(); thumbs();
@@ -249,8 +255,8 @@
   /* once the design is done: the finished picture, stickers and all, feeds out of the booth's slot in short pushes, then the colour comes up */
   async function print(){
     ticks.forEach(clearTimeout); ticks = []; sel = -1; layer();
-    const full = document.createElement('canvas'); if(isStrip()) await paintStrip(full, {stickers:1}); else await paintOne(full, lookOf(shots[0]), caption(), {stickers:1}); window.lastBooth = full;
-    view('ph-printing'); q('#ph-halfnote2').hidden = mode !== 'half'; q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
+    const full = document.createElement('canvas'); if(isStrip()) await paintStrip(full, {stickers:1, scale:2}); else await paintOne(full, lookOf(shots[0]), caption(), {stickers:1, scale:1.5}); window.lastBooth = full;
+    view('ph-printing'); q('#ph-halfnote2').hidden = mode !== 'half'; q('#ph-invite').hidden = mode !== 'half'; q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
     const c = q('#ph-printc'), feed = q('#ph-feed'), m = q('.ph-booth'); c.width = full.width; c.height = full.height; c.getContext('2d').drawImage(full, 0, 0);
     feed.className = 'ph-stage'; m.classList.remove('busy'); q('#ph-pstat').textContent = 'Printing'; q('#ph-after').classList.remove('on'); q('#ph-skip').hidden = false;
     q('#ph-keep').textContent = mode === 'half' ? 'Save My Half' : mode === 'one' ? 'Save The Photo' : 'Save The Strip'; q('#ph-halfnote2').hidden = mode !== 'half';
@@ -263,5 +269,5 @@
   }
   function printed(){ ticks.forEach(clearTimeout); ticks = []; if(!q('#ph-feed').classList.contains('out')) sfxStop('print'); const feed = q('#ph-feed'); if(!feed.classList.contains('out')) feed.className = 'ph-stage shown'; q('.ph-booth').classList.remove('busy');
     q('#ph-pstat').textContent = isStrip() ? 'Take your strip' : 'Take your photo'; q('#ph-skip').hidden = true; q('#ph-after').classList.add('on'); }
-  ROOMS.photo = { open(){ if(!R().innerHTML) build(); shots = []; base = null; start(); }, close(){ stopCam(); } };
+  ROOMS.photo = { open(arg){ if(!R().innerHTML) build(); shots = []; base = null; const inv = !!(arg && arg.finish); if(inv) mode = 'half'; q('#ph-invited').hidden = !inv; q('#ph-finish').classList.toggle('pulse', inv); start(); }, close(){ stopCam(); } };
 })();

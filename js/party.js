@@ -29,14 +29,15 @@
   const DECKS = {
     who:   {cn:'叫人',   en:'Who Is That',       how:'One person reads the card aloud. First to shout the right title wins the card.', lead:'Read this aloud'},
     seen:  {cn:'过年',   en:'Seen At New Year',  how:'One person holds the phone and acts it out or describes it, without saying the words. Everyone else guesses.', lead:'Act it or describe it. Keep the words to yourself.'},
-    heard: {cn:'吉祥话', en:'Heard At New Year', how:'One person reads the first half aloud. First to finish the greeting wins the card.', lead:'Read the first half aloud'}
+    heard: {cn:'吉祥话', en:'Heard At New Year', how:'One person reads the first half aloud. First to finish the greeting wins the card.', lead:'Read the first half aloud'},
+    head:  {cn:'猜猜看', en:'Phone On Forehead',  how:'Hold the phone to your forehead so you cannot see the card. The room acts it out. Tilt down when you guess it, tilt up to pass.', lead:''}
   };
   const piles = {};   /* the cards each deck has not shown yet, so a second round starts where the first stopped */
   let deck = 'who', cards = [], n = 0, score = 0, t0 = 0, raf = 0, over = true, shown = false;
   const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function make(d){
     if(d === 'who') return ROUNDS.map(r => { const p = keysOf(r.p), a = lookup(p, state.sex).fwd[r.pick || 0]; return a ? {f:r.q || chainEn(p), b:a, py:pinyin(a), en:gloss(a)} : null; }).filter(Boolean);
-    if(d === 'seen') return SEEN.map(f => ({f}));
+    if(d === 'seen' || d === 'head') return SEEN.map(f => ({f}));
     const seen = {}, list = [SAY.first].concat(SAY.elder, SAY.peer, SAY.junior, SAY.goat).filter(g => g.cn.length === 4 && g.py.split(' ').length === 4).map(g => ({cn:g.cn, py:g.py, en:g.en.split('. ')[0].replace(/\.$/, '')}))
       .concat(HEARD.map(h => ({cn:h[0], py:h[1], en:h[2]}))).filter(g => seen[g.cn] ? false : (seen[g.cn] = 1));
     return list.map(g => ({half:g.cn.slice(0,2), hpy:g.py.split(' ').slice(0,2).join(' '), f:g.en, b:g.cn, py:g.py}));
@@ -50,6 +51,12 @@
         <div class="p-copy"><span class="kick"><b>抢答</b>Shout It Out</span><h2>One phone, the whole room</h2><p>Pick a deck. A card comes up, the room shouts. Sixty seconds a round.</p></div>
         <div class="pt-decks">${Object.keys(DECKS).map(k => '<button class="pt-deck" data-deck="' + k + '"><b>' + DECKS[k].cn + '</b><span><strong>' + DECKS[k].en + '</strong>' + DECKS[k].how + '</span></button>').join('')}</div>
       </div>
+      <div class="view pt-ready" hidden>
+        <div class="p-copy"><span class="kick"><b>猜猜看</b>Phone On Forehead</span><h2>You guess, the room acts</h2></div>
+        <ol class="pt-steps"><li><b>1</b><span>Turn the phone sideways and hold it to your forehead, screen facing the room.</span></li><li><b>2</b><span>The room acts out or describes the card. No saying the words.</span></li><li><b>3</b><span><strong>Tilt down</strong> when you guess it. <strong>Tilt up</strong> to pass.</span></li></ol>
+        <div class="e-btns"><button class="btn" id="pt-hgo">I'm Ready</button><button class="btn line" id="pt-hback">Choose Another Deck</button></div>
+        <p class="pt-hnote">Sixty seconds. If your phone asks to use motion, say yes. No tilt on this phone? A friend can tap for you.</p>
+      </div>
       <div class="view pt-game" hidden>
         <div class="hud"><div class="fuse"><i id="pt-fuse"><s></s></i></div><div class="pk"><i></i><b id="pt-n">0</b></div></div>
         <div class="pt-cardwrap"><div class="pt-card" id="pt-card"></div><div class="pt-flash" id="pt-flash" aria-live="assertive"><i></i><b></b></div></div>
@@ -59,8 +66,8 @@
         <div class="pt-score"><small id="pt-deckname"></small><b id="pt-total">0</b><span id="pt-sum"></span></div>
         <div class="e-btns"><div class="e-two"><button class="btn" id="pt-again">Play Again</button><button class="btn line" data-go="games">Other Games</button></div><button class="btn line" id="pt-other">Choose Another Deck</button></div>
       </div>`);
-    $$('.pt-deck').forEach(b => b.onclick = () => { deck = b.dataset.deck; start(); });
-    $('#pt-again').onclick = start; $('#pt-other').onclick = () => view('pt-pick');
+    $$('.pt-deck').forEach(b => b.onclick = () => { deck = b.dataset.deck; if(deck === 'head') view('pt-ready'); else start(); });
+    $('#pt-again').onclick = () => deck === 'head' ? headAsk() : start(); $('#pt-hgo').onclick = headAsk; $('#pt-hback').onclick = () => view('pt-pick'); $('#pt-other').onclick = () => view('pt-pick');
   }
   function start(){ audio(); clearTimeout(ft); busy = false; $('#pt-flash').classList.remove('on'); cards = (piles[deck] || []).slice(); if(cards.length < 30){ const have = cards.map(c => c.b || c.f); cards = cards.concat(shuffle(make(deck)).filter(c => !have.includes(c.b || c.f))); } n = 0; score = 0; over = false; $('#pt-n').textContent = '0'; view('pt-game'); card(); t0 = performance.now(); tick(); pip(660); }
   function tick(){ if(over) return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); $('#pt-fuse').style.width = (left * 100) + '%'; $('#pt-fuse').classList.toggle('hot', left < .2); if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
@@ -82,9 +89,65 @@
   function flash(ok){ busy = true; const f = $('#pt-flash'), d = deck === 'seen'; f.className = 'pt-flash ' + (ok ? 'yes' : 'no'); f.querySelector('b').textContent = ok ? (d ? 'Guessed it' : 'Got it') : (d ? 'Passed' : 'Nobody got it'); void f.offsetWidth; f.classList.add('on');
     clearTimeout(ft); ft = setTimeout(() => { f.classList.remove('on'); busy = false; if(over) return; n++; card(); }, 750);
   }
-  function end(){ over = true; cancelAnimationFrame(raf); piles[deck] = cards.slice(n + 1); view('pt-end'); fanfare();
+  function end(){ headOff(); over = true; cancelAnimationFrame(raf); piles[deck] = cards.slice(n + 1); view('pt-end'); fanfare();
     $('#pt-deckname').textContent = DECKS[deck].en; $('#pt-total').textContent = score;
     $('#pt-sum').textContent = score === 0 ? 'Sixty seconds, no cards. The room is still warming up.' : 'Sixty seconds, ' + score + (score === 1 ? ' card' : ' cards') + ' to the room.'; }
-  function stop(){ if(!over && cards.length) piles[deck] = cards.slice(n + 1); over = true; cancelAnimationFrame(raf); clearTimeout(ft); busy = false; const f = $('#pt-flash'); f && f.classList.remove('on'); }
+  function stop(){ headOff(); if(!over && cards.length) piles[deck] = cards.slice(n + 1); over = true; cancelAnimationFrame(raf); clearTimeout(ft); busy = false; const f = $('#pt-flash'); f && f.classList.remove('on'); }
+
+  /* ---------------- PHONE ON FOREHEAD (21 Dec 2026) ----------------
+     The holder cannot see the card: the phone is sideways on their forehead, screen to the room.
+     Which way the screen faces comes from the phone's tilt sensor. The screen's own "up" component is cos(beta) x cos(gamma):
+     near 0 while the phone is upright, towards -1 as the screen tips to the floor (guessed), towards +1 as it tips to the ceiling (pass).
+     A helper can also tap Got It or Pass, which is the fallback where there is no sensor or motion is refused. */
+  let hd = {on:false}, wake = null;
+  const rad = d => d * Math.PI / 180;
+  function headBuild(){
+    if($('#pt-head')) return;
+    document.body.insertAdjacentHTML('beforeend', `<div class="pt-head" id="pt-head" hidden><div class="pt-hbox" id="pt-hbox">
+      <div class="pt-hbar"><i id="pt-hfuse"></i></div>
+      <div class="pt-hmid"><small id="pt-hk"></small><b id="pt-hw"></b><em id="pt-hs"></em></div>
+      <div class="pt-htap"><button id="pt-hno">Pass</button><button id="pt-hquit">Stop</button><button id="pt-hyes">Got It</button></div></div></div>`);
+    $('#pt-hyes').onclick = () => headAnswer(1); $('#pt-hno').onclick = () => headAnswer(0); $('#pt-hquit').onclick = () => { if(hd.state === 'play') end(); else { headOff(); view('pt-ready'); } };
+  }
+  async function headAsk(){
+    audio(); let ok = true;
+    try{ if(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') ok = (await DeviceOrientationEvent.requestPermission()) === 'granted'; }catch(e){ ok = false; }
+    headGo(ok);
+  }
+  function headGo(sensor){
+    headBuild(); clearTimeout(ft); busy = false; cancelAnimationFrame(raf);
+    cards = (piles.head || []).slice(); if(cards.length < 30){ const have = cards.map(c => c.f); cards = cards.concat(shuffle(make('head')).filter(c => !have.includes(c.f))); }
+    deck = 'head'; n = 0; score = 0; over = false;
+    hd = {on:true, state:'count', armed:false, seen:false, sensor, flip:1, c:3};
+    const el = $('#pt-head'); el.hidden = false; el.className = 'pt-head'; document.body.classList.add('pt-heading');
+    addEventListener('deviceorientation', headTilt);
+    try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => {}); }catch(e){}
+    $('#pt-hfuse').style.transform = 'scaleX(1)'; $('#pt-hk').textContent = 'Phone on your forehead'; $('#pt-hs').textContent = 'Screen facing the room';
+    const count = () => { if(!hd.on || hd.state !== 'count') return; if(hd.c === 0){ hd.state = 'play'; hd.armed = false; t0 = performance.now(); headCard(); headTick(); pip(880);
+        setTimeout(() => { if(hd.on && hd.state === 'play' && !hd.seen) $('#pt-hs').textContent = 'No tilt on this phone. A friend can tap Got It or Pass.'; }, 2500); return; }
+      $('#pt-hw').textContent = hd.c; pip(520); hd.c--; hd.timer = setTimeout(count, 1000); };
+    count();
+  }
+  function headCard(){ if(n >= cards.length) cards = cards.concat(shuffle(make('head'))); $('#pt-hk').textContent = 'Act it out for them'; $('#pt-hw').textContent = cards[n].f; $('#pt-hs').textContent = hd.seen || !hd.sensor ? 'Tilt down: guessed  ·  Tilt up: pass' : $('#pt-hs').textContent;
+    const w = $('#pt-hw'); w.classList.toggle('long', cards[n].f.length > 22); w.classList.remove('in'); void w.offsetWidth; w.classList.add('in'); }
+  function headTick(){ if(!hd.on || hd.state !== 'play') return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); $('#pt-hfuse').style.transform = 'scaleX(' + left.toFixed(4) + ')'; $('#pt-head').classList.toggle('hot', left < .17);
+    if(left <= 0){ try{ navigator.vibrate && navigator.vibrate([120, 60, 120]); }catch(e){} end(); return; } raf = requestAnimationFrame(headTick); }
+  function headTilt(e){
+    if(!hd.on || e.beta == null || e.gamma == null) return;
+    const up = Math.cos(rad(e.beta)) * Math.cos(rad(e.gamma)), side = -Math.cos(rad(e.beta)) * Math.sin(rad(e.gamma));
+    if(!hd.seen){ hd.seen = true; if(hd.state === 'play') $('#pt-hs').textContent = 'Tilt down: guessed  ·  Tilt up: pass'; }
+    /* keep the words the right way up whichever way round the phone was turned */
+    if(Math.abs(side) > .5){ const f = side > 0 ? 1 : -1; if(f !== hd.flip){ hd.flip = f; $('#pt-hbox').classList.toggle('flip', f < 0); } }
+    if(hd.state !== 'play' || busy) return;
+    if(!hd.armed){ if(Math.abs(up) < .35) hd.armed = true; return; }
+    if(up < -.62) headAnswer(1); else if(up > .62) headAnswer(0);
+  }
+  function headAnswer(ok){
+    if(!hd.on || hd.state !== 'play' || busy || over) return; busy = true; hd.armed = false;
+    if(ok){ score++; coin(); } else buzz(); try{ navigator.vibrate && navigator.vibrate(ok ? 60 : [40, 40, 40]); }catch(e){}
+    const el = $('#pt-head'); el.classList.add(ok ? 'yes' : 'no'); $('#pt-hk').textContent = ok ? 'That makes ' + score : 'Next one'; $('#pt-hw').textContent = ok ? 'Guessed it' : 'Passed'; $('#pt-hw').classList.remove('long');
+    clearTimeout(ft); ft = setTimeout(() => { el.classList.remove('yes', 'no'); busy = false; if(over || !hd.on) return; n++; headCard(); }, 850);
+  }
+  function headOff(){ if(!hd.on) return; hd.on = false; clearTimeout(hd.timer); removeEventListener('deviceorientation', headTilt); document.body.classList.remove('pt-heading'); const el = $('#pt-head'); if(el){ el.hidden = true; el.classList.remove('yes', 'no', 'hot'); } try{ wake && wake.release(); }catch(e){} wake = null; }
   (window.ROOMS = window.ROOMS || {}).shout = { open(){ build(); stop(); view('pt-pick'); }, close: stop };
 })();

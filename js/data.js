@@ -151,7 +151,28 @@ const GAMES = [
   {id:'play',   cn:'玩一玩', en:'The Call Them Right Challenge', line:'Thirty seconds. Name the relative, collect red packets.'},
   {id:'door',   cn:'拜年',   en:'At The Door',                  line:'A relative walks in. Pick the right greeting, collect a red packet.'},
   {id:'packer', cn:'打包',   en:'Packer For A Day',             line:'One shift at Mdm Ling. Pack every order before the van leaves.'},
-  {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room should not be here at New Year. Find them.'}
+  {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room should not be here at New Year. Find them.'},
+  {id:'goat',   cn:'步步高升', en:'Up The Mountain',            line:'Hop the goat up the cliffs. It never ends, so see how high you can go.'}
+];
+
+/* LO HEI. Ingredients and lines follow the brand's own 2026 guide (WHAT TO SAY DURING LO HEI.png); the English meanings and the two
+   goat-year phrases are new (21 Dec 2026) and not yet checked by a native speaker. */
+const LOHEI = [
+  {id:'fish',    item:'Raw fish',        cn:'年年有余', py:'nián nián yǒu yú',      en:'Abundance year after year'},
+  {id:'lime',    item:'Lime juice',      cn:'大吉大利', py:'dà jí dà lì',           en:'Good luck and great prosperity'},
+  {id:'pepper',  item:'Pepper',          cn:'招财进宝', py:'zhāo cái jìn bǎo',      en:'Wealth and treasures come in'},
+  {id:'oil',     item:'Sesame oil',      cn:'一帆风顺', py:'yī fān fēng shùn',      en:'Smooth sailing all the way'},
+  {id:'carrot',  item:'Carrots',         cn:'鸿运当头', py:'hóng yùn dāng tóu',     en:'Good luck is right ahead'},
+  {id:'green',   item:'Green radish',    cn:'青春常驻', py:'qīng chūn cháng zhù',   en:'Forever young'},
+  {id:'white',   item:'White radish',    cn:'风生水起', py:'fēng shēng shuǐ qǐ',    en:'Everything on the rise'},
+  {id:'peanut',  item:'Crushed peanuts', cn:'金银满屋', py:'jīn yín mǎn wū',        en:'A house full of gold and silver'},
+  {id:'sesame',  item:'Sesame seeds',    cn:'生意兴隆', py:'shēng yì xīng lóng',    en:'A thriving business'},
+  {id:'cracker', item:'Crispy crackers', cn:'遍地黄金', py:'biàn dì huáng jīn',     en:'Gold all over the floor'},
+  {id:'plum',    item:'Plum sauce',      cn:'甜甜蜜蜜', py:'tián tián mì mì',       en:'A sweet year together'}
+];
+const LOHEI_BONUS = [
+  {cn:'三羊开泰', py:'sān yáng kāi tài', en:'Three goats bring a fresh start and good fortune'},
+  {cn:'喜气洋洋', py:'xǐ qì yáng yáng', en:'Full of joy. 洋 sounds just like 羊, the goat'}
 ];
 
 /* AT THE DOOR. Who walks in, the three greetings on offer, and what happens after each. One greeting fits (ok).
@@ -283,7 +304,7 @@ const RN = roundNow(DRAWS, GIVEAWAY_LIVE, 'mlbvg.now');
 const WEEK_GAME = RN.round.game || 'play';
 const gameOf = id => GAMES.find(g => g.id === id);
 /* door 2 on the street is the games room, every week; its line names the week's ticket game */
-(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? 'Five games for the visiting days.' : WEEK_GAME === 'any' ? "Five games. Play any one for this week's ticket." : "Five games. This week's ticket game is " + gameOf(WEEK_GAME).en + '.'; })();
+(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? 'Six games for the visiting days.' : WEEK_GAME === 'any' ? "Six games. Play any one for this week's ticket." : "Six games. This week's ticket game is " + gameOf(WEEK_GAME).en + '.'; })();
 const GIVEAWAY = {
   live: GIVEAWAY_LIVE,
   title: "A gift for your visiting list",
@@ -291,6 +312,6 @@ const GIVEAWAY = {
   id: RN.round.id,
   round: 'Week ' + (RN.i + 1) + ' of ' + RN.n,
   announce: RN.drawnOn,   /* the day the winning number is shown, e.g. 'Friday 8 January'. Left empty until the draw day is set. */
-  how: [WEEK_GAME === 'any' ? 'Play any one of the four games this week. That is one ticket.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is one ticket.', 'Make a house list with three people or more. That is two more tickets, and they count again every week.'],
+  how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That is one ticket.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is one ticket.', 'Make a house list with three people or more. That is two more tickets, and they count again every week.'],
   terms: ['Four weekly draws. Each opens on a Tuesday at 12 noon and closes the following Monday at 11.59pm (Singapore time), from 29 December 2026 to 25 January 2027. Winning tickets are shown on 5, 12, 19 and 26 January at 12 noon.', 'Tickets are for that week only. Come back each week and put your name down again: a house list you have already made counts again, and the game of the week has to be played that week.', 'One prize per person across the campaign. Once a ticket has won, its holder is left out of the later draws.', 'Up to three tickets a week, each with its own number: one for playing the game of the week, two for a house list with three people or more. The winning ticket number is shown in a short draw film on Mdm Ling Bakery\'s social pages. No name is shown. We also contact the holder on the email or mobile number they entered with. Each entry needs a name, a Singapore mobile number and an email.', 'The holder has 3 days to reply. After that the prize goes to a reserve ticket drawn at the same time.', 'Open to Singapore residents only.', 'Prizes cannot be exchanged for cash.', 'Mdm Ling Bakery reserves the right to amend or interpret the giveaway and its terms.']
 };
