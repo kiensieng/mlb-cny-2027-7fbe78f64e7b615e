@@ -152,7 +152,9 @@ const GAMES = [
   {id:'door',   cn:'拜年',   en:'At The Door',                  line:'A relative walks in. Pick the right greeting, collect a red packet.'},
   {id:'packer', cn:'打包',   en:'Packer For A Day',             line:'One shift at Mdm Ling. Pack every order before the van leaves.'},
   {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room should not be here at New Year. Find them.'},
-  {id:'goat',   cn:'步步高升', en:'Up The Mountain',            line:'Hop the goat up the cliffs. It never ends, so see how high you can go.'}
+  {id:'goat',   cn:'步步高升', en:'Up The Mountain',            line:'Hop the goat up the cliffs. It never ends, so see how high you can go.', trial:true},
+  {id:'ridge',  cn:'翻山越岭', en:'Over The Ridge',             line:'Hop across the mountain pass. Mind the runaway oranges and ride the logs.', trial:true},
+  {id:'leap',   cn:'跳跳羊',   en:'Bleat And Leap',             line:'One tap, one jump. Collect red packets and the herd grows behind you.', trial:true}
 ];
 
 /* LO HEI. Ingredients and lines follow the brand's own 2026 guide (WHAT TO SAY DURING LO HEI.png); the English meanings and the two
@@ -302,9 +304,10 @@ function roundNow(rounds, live, key){
 }
 const RN = roundNow(DRAWS, GIVEAWAY_LIVE, 'mlbvg.now');
 const WEEK_GAME = RN.round.game || 'play';
+const NUMW = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const gameOf = id => GAMES.find(g => g.id === id);
 /* door 2 on the street is the games room, every week; its line names the week's ticket game */
-(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? 'Six games for the visiting days.' : WEEK_GAME === 'any' ? "Six games. Play any one for this week's ticket." : "Six games. This week's ticket game is " + gameOf(WEEK_GAME).en + '.'; })();
+(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? NUMW[GAMES.length + 1] + ' games for the visiting days.' : WEEK_GAME === 'any' ? NUMW[GAMES.length + 1] + " games. Play any one for this week's ticket." : NUMW[GAMES.length + 1] + " games. This week's ticket game is " + gameOf(WEEK_GAME).en + '.'; })();
 const GIVEAWAY = {
   live: GIVEAWAY_LIVE,
   title: "A gift for your visiting list",
