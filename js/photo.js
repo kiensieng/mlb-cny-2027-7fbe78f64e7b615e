@@ -69,7 +69,7 @@
     g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#16324A'; let s = 42 * k; g.font = '700 ' + s + 'px Inter, system-ui, sans-serif';
     while(g.measureText(text).width > room && s > 22){ s -= 2; g.font = '700 ' + s + 'px Inter, system-ui, sans-serif'; }
     g.fillText(text, P.x + 32 * k, P.y + 58 * k);
-    g.fillStyle = '#E3372A'; const st = sub || (mode !== 'one' && paper().id === 'xmas' ? 'MERRY CHRISTMAS 2026' : 'CHINESE NEW YEAR 2027'); let ss = 16 * k, sp = sub ? 1 : 4.5 * k; const setSub = () => { g.font = '700 ' + ss + 'px Inter, system-ui, sans-serif'; try{ g.letterSpacing = sp + 'px'; }catch(e){} }; setSub(); while(g.measureText(st).width > room && ss > 9){ ss -= .5; sp = Math.max(.5, sp - .3); setSub(); } g.fillText(st, P.x + 33 * k, P.y + 86 * k); try{ g.letterSpacing = '0px'; }catch(e){}
+    g.fillStyle = '#E3372A'; const st = sub || 'CHINESE NEW YEAR 2027'; let ss = 16 * k, sp = sub ? 1 : 4.5 * k; const setSub = () => { g.font = '700 ' + ss + 'px Inter, system-ui, sans-serif'; try{ g.letterSpacing = sp + 'px'; }catch(e){} }; setSub(); while(g.measureText(st).width > room && ss > 9){ ss -= .5; sp = Math.max(.5, sp - .3); setSub(); } g.fillText(st, P.x + 33 * k, P.y + 86 * k); try{ g.letterSpacing = '0px'; }catch(e){}
     if(logo) g.drawImage(logo, P.x + P.w - lw - 26 * k, P.y + P.h / 2 - lh / 2, lw, lh);
   }
   async function stickersOn(g, W, H){ for(const s of placed){ const im = await load(s.src); if(!im) continue; const sw = s.s * W, sh = sw / s.ar; g.save(); g.translate(s.x * W, s.y * H); g.rotate(s.r * Math.PI / 180); g.drawImage(im, -sw / 2, -sh / 2, sw, sh); g.restore(); } }

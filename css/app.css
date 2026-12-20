@@ -714,7 +714,7 @@ a.hear{text-decoration:none;display:inline-block}
 .ph-modes span{display:block;margin-top:2px;font-size:11px;line-height:1.3;color:var(--cocoa)}
 .ph-modes button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--red),0 4px 10px rgba(227,55,42,.18)}
 .ph-modes button[aria-pressed=true] b{color:var(--red)}
-.ph-papers{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.ph-papers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ph-papers button{display:block;padding:0;text-align:center}
 .ph-papers i{display:block;height:40px;border-radius:8px;background:center/cover no-repeat;box-shadow:0 0 0 1.5px rgba(22,50,74,.18);transition:transform .15s,box-shadow .15s}
 .ph-papers span{display:block;margin-top:4px;font-size:8.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cocoa);line-height:1.15}
