@@ -18,6 +18,7 @@
   const PLATE = {x:50, y:1880, w:620, h:150};
   const INVITE = "You're invited to finish our Reunion Strip. Save the picture I sent, open this link, tap Finish A Strip and choose that picture. Then take your half.";
   const inviteURL = () => location.origin + location.pathname + '#photo-finish';
+  const SENT = 'Our family photo, from the Mdm Ling Bakery photo booth. Take yours here:', boothURL = () => SITE_URL + '#photo';
   const MODES = {
     strip:{name:'Photo Strip', line:'Four photos on one festive strip.'},
     half:{name:'Reunion Strip', line:'You take half of each photo. Family far away takes the other half.'},
@@ -150,13 +151,19 @@
 
   function build(){
     fi = Math.min(BOOTH_FRAMES.length - 1, store.get('booth.frame', 0) || 0); land = !!store.get('booth.land', 0); pi = Math.min(BOOTH_PAPERS.length - 1, store.get('booth.paper', 0) || 0); mode = MODES[store.get('booth.mode', 'strip')] ? store.get('booth.mode', 'strip') : 'strip';
-    R().innerHTML = roomBar('全家福', 'Family Photo') + `<div class="play ph" data-mode="${mode}">
+    R().innerHTML = roomBar('全家福', 'Family Photo') + `<div class="ph-howto" id="ph-howto" hidden><div class="ph-howbox"><span class="kick"><b>团圆</b>Reunion Strip</span><h2>One strip, two homes</h2>
+        <ol><li><b>You take your half.</b>Choose Reunion Strip, open the camera and stand on the left. Four photos, your half of each.</li>
+        <li><b>You send it.</b>Print it and tap Save My Half. Send that picture to your family, then tap Copy The Invite and paste it in the same chat.</li>
+        <li><b>They open the link.</b>They tap Finish A Strip and choose the picture you sent.</li>
+        <li><b>They take their half.</b>They stand on the right for four photos, and the strip comes out whole, both homes side by side.</li></ol>
+        <p>Nothing is uploaded. The half strip travels as an ordinary picture.</p><button class="btn" id="ph-howok">Got It</button></div></div><div class="play ph" data-mode="${mode}">
       <div class="view ph-start">
         <p class="ph-invited" id="ph-invited" hidden><b>You're invited to finish a Reunion Strip.</b> Tap Finish A Strip and choose the picture your family sent you.</p>
         <div class="ph-top"><div class="ph-wrap"><div class="ph-stage"><canvas class="ph-frame" id="ph-demo"></canvas></div></div>
           <div class="ph-side-col"><span class="kick"><b>全家福</b>Photo Booth</span>
             <div class="ph-modes">${Object.keys(MODES).map(m => '<button data-m="' + m + '"><b>' + MODES[m].name + '</b><span>' + MODES[m].line + '</span></button>').join('')}</div></div></div>
         <div class="ph-foot"><div data-for="strip">${papersHTML()}</div><div data-for="one" class="ph-fr">${framesHTML()}</div>
+          <button class="ph-how" id="ph-how"><span><i>1</i>Take your half</span><span><i>2</i>Send it to family</span><span><i>3</i>They add theirs</span><em>How it works</em></button>
           <button class="btn" id="ph-open">Open The Camera</button><div class="ph-row even"><button class="btn line" id="ph-pick">Choose Photos</button><button class="btn line" id="ph-finish">Finish A Strip</button></div>
           <input type="file" accept="image/*" id="ph-file" hidden><input type="file" accept="image/*" id="ph-base" hidden>
           <p class="ph-note">Your photos stay on your phone. Nothing is sent to us.</p></div>
@@ -206,10 +213,10 @@
     q('#ph-timer').onclick = () => { if(running) return; timer = timer === 3 ? 5 : timer === 5 ? 10 : 3; q('#ph-timer b').textContent = timer + 's'; };
     q('#ph-snap').onclick = run; q('#ph-back').onclick = () => { stopCam(); start(); };
     q('#ph-again').onclick = () => start(); q('#ph-skip').onclick = () => printed(); q('#ph-redo').onclick = () => { ticks.forEach(clearTimeout); ticks = []; view('ph-done'); fit(); redraw(); }; q('#ph-new').onclick = () => start(); R().addEventListener('click', e => { if(e.target.closest('[data-street]')) sfxStop('print'); }); q('#ph-name').addEventListener('input', redraw);
-    q('#ph-save').onclick = print;
+    q('#ph-save').onclick = print; q('#ph-how').onclick = () => { q('#ph-howto').hidden = false; }; q('#ph-howok').onclick = () => { q('#ph-howto').hidden = true; }; q('#ph-howto').onclick = e => { if(e.target.id === 'ph-howto') q('#ph-howto').hidden = true; };
     q('#ph-keep').onclick = () => { const c = window.lastBooth; if(!c) return; const half = mode === 'half';
-      c.toBlob(b => { if(b) share({title:'Family photo', text: half ? INVITE : '', url: half ? inviteURL() : '', file:new File([b], half ? 'mdm-ling-half-strip.jpg' : mode === 'one' ? 'mdm-ling-family-photo.jpg' : 'mdm-ling-photo-strip.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .95); };
-    q('#ph-invite').onclick = async () => { const t = INVITE + ' ' + inviteURL(); try{ await navigator.clipboard.writeText(t); toast('Invite copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } };
+      c.toBlob(b => { if(b) share({title:'Family photo', text: half ? INVITE : SENT, url: half ? inviteURL() : boothURL(), file:new File([b], half ? 'mdm-ling-half-strip.jpg' : mode === 'one' ? 'mdm-ling-family-photo.jpg' : 'mdm-ling-photo-strip.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .95); };
+    q('#ph-invite').onclick = async () => { const half = mode === 'half', t = half ? INVITE + ' ' + inviteURL() : SENT + ' ' + boothURL(); if(!half){ try{ await navigator.clipboard.writeText(t); toast('Link copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } return; } try{ await navigator.clipboard.writeText(t); toast('Invite copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } };
     stickerTouch(); addEventListener('resize', fit);
   }
   async function start(){ stopCam(); if(mode === 'finish' && !base) mode = 'half'; view('ph-start'); setMode(mode); await prep(); redraw(); }
@@ -256,7 +263,7 @@
   async function print(){
     ticks.forEach(clearTimeout); ticks = []; sel = -1; layer();
     const full = document.createElement('canvas'); if(isStrip()) await paintStrip(full, {stickers:1, scale:2}); else await paintOne(full, lookOf(shots[0]), caption(), {stickers:1, scale:1.5}); window.lastBooth = full;
-    view('ph-printing'); q('#ph-halfnote2').hidden = mode !== 'half'; q('#ph-invite').hidden = mode !== 'half'; q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
+    view('ph-printing'); q('#ph-halfnote2').hidden = mode !== 'half'; q('#ph-invite').hidden = false; q('#ph-invite').textContent = mode === 'half' ? 'Copy The Invite' : 'Copy The Link'; q('#ph-invite').classList.toggle('mini', mode !== 'half'); q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
     const c = q('#ph-printc'), feed = q('#ph-feed'), m = q('.ph-booth'); c.width = full.width; c.height = full.height; c.getContext('2d').drawImage(full, 0, 0);
     feed.className = 'ph-stage'; m.classList.remove('busy'); q('#ph-pstat').textContent = 'Printing'; q('#ph-after').classList.remove('on'); q('#ph-skip').hidden = false;
     q('#ph-keep').textContent = mode === 'half' ? 'Save My Half' : mode === 'one' ? 'Save The Photo' : 'Save The Strip'; q('#ph-halfnote2').hidden = mode !== 'half';

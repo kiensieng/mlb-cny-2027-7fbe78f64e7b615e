@@ -59,7 +59,7 @@
           'New Year Greetings', 'Six visitors, six greetings', 'A relative walks in. Pick the greeting that suits them. Get it right and a red packet is yours.') + `
         <div class="view dr-game" hidden>
           <div class="hud"><div class="dr-steps"></div><div class="pk"><i></i><b class="dr-n">0</b></div></div>
-          <div class="doorway"><div class="arch"><span class="lan l1"></span><span class="lan l2"></span><img class="dr-who" alt=""><em class="plus dr-plus"></em></div></div>
+          <div class="doorway"><div class="arch"><span class="lan l1"></span><span class="lan l2"></span><img class="dr-who" alt=""><em class="plus dr-plus"></em><div class="dr-tag"><b></b><span></span><em></em></div></div></div>
           <div class="ask"><small class="dr-you"></small><b class="dr-q">Pick your greeting</b></div>
           <div class="dr-opts"></div>
           <div class="dr-react" hidden><p class="dr-say"></p><div class="dr-right"><small></small><b></b><span></span></div><button class="btn dr-next">Next Visitor</button></div>
@@ -70,7 +70,7 @@
     function next(){
       const v = order[n]; locked = false;
       q(ID, '.dr-steps').innerHTML = order.map((_, i) => '<i class="' + (i < n ? 'done' : i === n ? 'now' : '') + '"></i>').join('');
-      q(ID, '.dr-you').textContent = v.name + ' is at the door'; q(ID, '.dr-q').textContent = 'Pick your greeting';
+      q(ID, '.dr-you').textContent = v.name + ' is at the door'; const tag = q(ID, '.dr-tag'); tag.querySelector('b').textContent = v.cn; tag.querySelector('span').textContent = v.py; tag.querySelector('em').textContent = v.name.replace(/^Your /, ''); tag.classList.remove('in'); void tag.offsetWidth; tag.classList.add('in'); q(ID, '.dr-q').textContent = 'Pick your greeting';
       const img = q(ID, '.dr-who'); img.className = 'dr-who'; img.src = 'assets/people/' + v.who + '.webp'; void img.offsetWidth; img.classList.add('in');
       q(ID, '.dr-react').hidden = true; const box = q(ID, '.dr-opts'); box.hidden = false; box.innerHTML = '';
       shuffle(v.opts).forEach(o => { const g = GREET[o.g], b = document.createElement('button'); b.className = 'gopt';

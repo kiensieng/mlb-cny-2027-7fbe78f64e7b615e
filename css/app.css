@@ -951,3 +951,29 @@ a.hear{text-decoration:none;display:inline-block}
 .lp-f{left:60%;bottom:9%;width:20%}
 .lp-g1{left:46%;bottom:30%;width:27%;animation:gthop 1.3s ease-in-out infinite}.lp-g2{left:20%;bottom:8%;width:19%}.lp-g3{left:3%;bottom:8%;width:17%}
 .lp-p{left:63%;top:14%;width:8%;animation:gthop 1.5s ease-in-out .3s infinite}
+
+/* ---------- at the door: the visitor's title on a plaque ---------- */
+.dr-tag{position:absolute;left:50%;bottom:-12px;z-index:3;transform:translateX(-50%);min-width:112px;padding:6px 14px 7px;background:#FFFDF7;border:2px solid var(--mustard);border-radius:10px;box-shadow:0 5px 12px rgba(22,50,74,.22);text-align:center;white-space:nowrap;opacity:0}
+.dr-tag.in{animation:drtag .35s .25s ease-out forwards}@keyframes drtag{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.dr-tag b{display:block;font-family:var(--cn,inherit);font-size:21px;line-height:1.1;color:var(--red)}
+.dr-tag span{display:block;font-size:11px;color:var(--teal);margin-top:1px}
+.dr-tag em{display:block;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--navy);margin-top:2px}
+.doorway{padding-bottom:14px}
+@media (max-height:700px){.dr-tag{padding:4px 12px 5px}.dr-tag b{font-size:18px}.dr-tag span{font-size:10px}}
+/* ---------- photo booth: how the Reunion Strip works ---------- */
+.ph-how{display:none;width:100%;align-items:center;justify-content:center;gap:6px 10px;flex-wrap:wrap;padding:8px 10px;border:1.5px dashed var(--mustard);border-radius:12px;background:#FFF8E6;color:var(--navy);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+.ph[data-mode=half] .ph-how,.ph[data-mode=finish] .ph-how{display:flex}
+.ph-how span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ph-how i{flex:none;width:17px;height:17px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:10px;font-weight:700;display:grid;place-items:center}
+.ph-how em{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);border-bottom:1.5px solid currentColor}
+.ph-howto{position:fixed;inset:0;z-index:420;display:grid;place-items:center;padding:18px;background:rgba(22,50,74,.55)}.ph-howto[hidden]{display:none}
+.ph-howbox{width:min(100%,380px);max-height:100%;overflow:auto;padding:20px 20px 18px;border-radius:18px;background:#FFFDF7;border:2px solid var(--mustard);box-shadow:0 18px 40px rgba(22,50,74,.35);text-align:center}
+.ph-howbox h2{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin:4px 0 12px}
+.ph-howbox ol{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:10px;text-align:left}
+.ph-howbox li{counter-increment:s;position:relative;padding-left:36px;font-size:13px;line-height:1.4;color:var(--cocoa)}
+.ph-howbox li::before{content:counter(s);position:absolute;left:0;top:1px;width:25px;height:25px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.ph-howbox li b{display:block;color:var(--navy);font-size:14px}
+.ph-howbox p{font-size:11.5px;color:var(--cocoa);opacity:.8;margin:12px 0}
+.ph-howbox .btn{width:100%}
+@media (max-height:700px){.dr-tag{bottom:5px}}
+.ph-after #ph-invite.mini{order:9;align-self:center;width:auto;min-height:0;padding:2px 4px 3px;border:0;border-bottom:1.5px solid currentColor;border-radius:0;background:none;box-shadow:none;color:var(--teal);font-size:10px;letter-spacing:.16em}
