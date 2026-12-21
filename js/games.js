@@ -293,14 +293,19 @@
   function hills(g, W, H, base, shift, dark){ [[[196,226,222], .2, 90, .9, 70], [[160,206,196], .4, 70, 1.5, 34], [[118,178,160], .7, 48, 2.3, 0]].forEach((m, k) => { g.fillStyle = 'rgb(' + m[0].map(v => Math.round(v * dark)).join(',') + ')'; g.beginPath(); g.moveTo(0, base);
     for(let x = 0; x <= W + 12; x += 12) g.lineTo(x, base - m[4] - m[2] * (.5 + .3 * Math.sin((x + shift * m[1]) * .009 * m[3] + k * 2.1) + .2 * Math.sin((x + shift * m[1]) * .023 * m[3] + k))); g.lineTo(W, base); g.fill(); }); }
 
-  /* ---------------- BLEAT AND LEAP: one tap, one jump; the herd follows and sings ---------------- */
+  /* ---------------- BLEAT AND LEAP: one tap, one jump; the herd follows and sings ----------------
+     Art: assets/leap (six gallop frames, obstacles, the meadow), cut by build_leap_assets.py. */
   (function(){
     const ID = 'leap', G = gameOf(ID), GRAV = 2300, NOTES = [392, 440, 523, 587, 659, 784, 659, 587, 523, 440, 392, 523];
     const RANKS = [{min:0, cn:'小羊', en:'Kid Goat'}, {min:150, cn:'跳跳羊', en:'Spring Goat'}, {min:400, cn:'领头羊', en:'Lead Goat'}, {min:800, cn:'喜气洋洋', en:'Joy All Round'}];
+    /* w, h: what the goat has to clear. vw: how wide the drawing is shown. */
+    const KIND = {fence:{w:52, h:38, vw:62}, bush:{w:42, h:38, vw:56}, gifts:{w:42, h:40, vw:54}, kumquat:{w:28, h:56, vw:44}, gate:{w:48, h:62, vw:58}, puddle:{w:76, h:0, vw:92}};
+    const LP = {}, lpic = n => { if(!LP[n]){ LP[n] = new Image(); LP[n].src = 'assets/leap/' + n + (n === 'meadow' ? '.jpg' : '.webp'); } return LP[n]; };
+    const put = (im, x, y, w, rot) => { if(!okIm(im)) return; const h = w * im.naturalHeight / im.naturalWidth; if(rot){ g.save(); g.translate(x, y - h / 2); g.rotate(rot); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); } else g.drawImage(im, x - w / 2, y - h, w, h); };
     let cv, g, W = 0, H = 0, S = null, raf = 0, last = 0, over = true, bot = false, sim = false, simLog = null;
     function build(){
       R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
-        startHTML(G, '<div class="gt-art lp-art"><img class="gt-c" src="assets/goat/cloud.webp" alt=""><i class="lp-ground"></i><i class="lp-fence"></i><img class="lp-g1" src="assets/goat/leap.webp" alt=""><img class="lp-g2" src="assets/goat/stand.webp" alt=""><img class="lp-g3" src="assets/goat/stand.webp" alt=""><img class="lp-p" src="assets/goat/packet.webp" alt=""></div>',
+        startHTML(G, '<div class="gt-art lp-art"><i class="lp-ground"></i><img class="lp-f" src="assets/leap/fence.webp" alt=""><img class="lp-g1" src="assets/goat/leap.webp" alt=""><img class="lp-g2" src="assets/leap/run2.webp" alt=""><img class="lp-g3" src="assets/leap/run5.webp" alt=""><img class="lp-p" src="assets/goat/packet.webp" alt=""></div>',
           'Year Of The Goat', 'One tap, one leap', 'Tap to jump the fences, bushes and puddles. Tap again in the air for a second hop. Every five red packets, another goat joins your herd.') + `
         <div class="view gt-game" hidden>
           <div class="hud"><div class="gt-steps"><b class="gt-n">0</b><span>metres</span></div><div class="lp-herd">Herd of 1</div><div class="pk"><i></i><b class="gt-pk">0</b></div></div>
@@ -310,14 +315,15 @@
       wire(ID, start); cv = q(ID, 'canvas');
       const tap = e => { e.preventDefault(); jump(); }; cv.addEventListener('pointerdown', tap); q(ID, '.lp-j').addEventListener('pointerdown', tap);
       document.addEventListener('keydown', e => { if(over || !R(ID).classList.contains('on')) return; if(e.key === ' ' || e.key === 'ArrowUp'){ e.preventDefault(); jump(); } });
-      addEventListener('resize', () => { if(cv && !over) [g, W, H] = fitCanvas(cv); }); ['stand','leap','fall','packet','cloud'].forEach(gpic);
+      addEventListener('resize', () => { if(cv && !over) [g, W, H] = fitCanvas(cv); }); ['leap','fall','packet'].forEach(gpic);
+      ['meadow','run1','run2','run3','run4','run5','run6','fence','bush','gifts','kumquat','gate','puddle','lantern','tuft'].forEach(lpic);
     }
     function fresh(){ S = {y:0, vy:0, air:0, dist:0, v:250, obs:[], pk:[], nextX:520, packets:0, herd:0, hist:[], t:0, note:0, dead:null, deadT:0, floats:[], puffs:[], started:false}; }
     function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-n').textContent = '0'; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
     function jump(){ if(over || !S || S.dead || S.air >= 2) return; audio(); S.vy = S.air ? 600 : 720; S.air++; S.started = true; if(!sim){ q(ID, '.gt-tip').hidden = true; const f = NOTES[S.note++ % NOTES.length] * (S.air === 2 ? 1.5 : 1); bleat(f, .12); for(let i = 1; i <= Math.min(2, S.herd); i++) bleat(f * 2, .045, i * .15); } }
-    function spawn(){ const r = Math.random(), far = S.dist > 9000;
-      const o = r < .34 ? {type:'fence', w:26, h:42} : r < .62 ? {type:'bush', w:46, h:32} : r < .84 ? {type:'puddle', w:78, h:0} : far ? {type:'gate', w:60, h:44} : {type:'fence', w:26, h:42};
+    function spawn(){ const r = Math.random(), far = S.dist > 8000;
+      const type = r < .24 ? 'fence' : r < .44 ? 'bush' : r < .6 ? 'gifts' : r < .78 ? 'puddle' : r < .92 || !far ? 'kumquat' : 'gate', o = Object.assign({type}, KIND[type]);
       o.wx = S.nextX; S.obs.push(o); const p = Math.random();
       if(p < .55) S.pk.push({wx:o.wx + o.w / 2, y:o.type === 'puddle' ? 46 : o.h + 40}); else if(p < .8) S.pk.push({wx:o.wx - S.v * .4, y:30});
       S.nextX += o.w + S.v * (.8 + Math.random() * .62); }
@@ -329,148 +335,53 @@
       S.hist.push({t:S.t, y:S.y}); while(S.hist.length && S.hist[0].t < S.t - 1.2) S.hist.shift();
       while(S.nextX < S.dist + W + 160) spawn();
       while(S.obs.length && S.obs[0].wx + S.obs[0].w < S.dist - 140) S.obs.shift(); while(S.pk.length && S.pk[0].wx < S.dist - 140) S.pk.shift();
-      for(const o of S.obs){ const dx = Math.abs(o.wx + o.w / 2 - S.dist); if(o.type === 'puddle'){ if(dx < o.w / 2 - 8 && S.y < 3){ die('puddle'); return; } } else if(dx < o.w / 2 + 12 && S.y < o.h - 7){ die(o.type); return; } }
+      for(const o of S.obs){ const dx = Math.abs(o.wx + o.w / 2 - S.dist); if(o.type === 'puddle'){ if(dx < o.w / 2 - 8 && S.y < 3){ die('puddle'); return; } } else if(dx < o.w / 2 + 11 && S.y < o.h - 7){ die(o.type); return; } }
       for(const p of S.pk){ if(!p.got && Math.abs(p.wx - S.dist) < 28 && Math.abs(p.y - (S.y + 26)) < 38){ p.got = 1; S.packets++; const h = Math.min(3, Math.floor(S.packets / 5));
         if(!sim){ coin(); q(ID, '.gt-pk').textContent = S.packets; if(h > S.herd){ bleat(880, .1); bleat(1047, .08, .14); S.floats.push({t:0, s:'A goat joins the herd', big:1}); q(ID, '.lp-herd').textContent = 'Herd of ' + (h + 1); } } S.herd = h; } }
       if(bot && S.y === 0){ const o = S.obs.find(o => o.wx + o.w > S.dist - 4); if(o){ const d = o.wx - S.dist; if(d < S.v * .15 + 8 && d > -o.w) jump(); } }
       if(!sim) q(ID, '.gt-n').textContent = Math.floor(S.dist / 40);
     }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
+    /* which gallop frame: the legs turn over with the ground covered, so the faster the run, the faster the legs */
+    const stride = off => 'run' + (1 + Math.floor(((S.dist + off) / 17) % 6));
     function draw(dt){
-      const GY = H * .74, GX = W * .2, K = 1.2, m = S.dist / 40, ph = (Math.sin(m / 190 - 1.2) + 1) / 2, night = Math.max(0, ph - .6) / .4, now = performance.now();
-      const sky = g.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, lerp3([176,224,242], [58,50,110], ph)); sky.addColorStop(1, lerp3([255,236,208], [240,150,120], ph)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-      if(night > 0){ g.fillStyle = '#FFF6D8'; for(let i = 0; i < 34; i++){ g.globalAlpha = night * (.4 + .6 * Math.sin(now / 600 + i * 1.7) ** 2); g.fillRect((i * 97.3 + 13) % W, (i * 57.7 + 19) % (GY * .7), 1.8, 1.8); } g.globalAlpha = 1; }
-      g.fillStyle = ph > .5 ? '#FF9E6B' : '#FFE9A8'; g.beginPath(); g.arc(W * .8, GY * (.2 + ph * .34), 24, 0, 7); g.fill();
-      hills(g, W, H, GY, S.dist * .25, 1 - night * .45);
-      const cl = gpic('cloud'); if(okIm(cl)) for(let i = 0; i < 4; i++){ const x = ((i * 190 - S.dist * .06 - now * .006) % (W + 220) + W + 220) % (W + 220) - 110; g.globalAlpha = 1 - night * .5; g.drawImage(cl, x, 16 + (i * 53) % (GY * .34), 96, 96 * cl.naturalHeight / cl.naturalWidth); } g.globalAlpha = 1;
-      /* lanterns on a line across the sky, drifting by slowly */
-      g.strokeStyle = 'rgba(120,60,30,.45)'; g.lineWidth = 1; g.beginPath(); for(let x = -40; x <= W + 40; x += 10) g.lineTo(x, GY * .5 + Math.sin((x + S.dist * .5) / 62) * 9); g.stroke();
-      for(let i = 0; i < 7; i++){ const x = ((i * 124 - S.dist * .5) % (W + 124) + W + 124) % (W + 124) - 62, y = GY * .5 + Math.sin((x + S.dist * .5) / 62) * 9 + 4; g.fillStyle = '#E3372A'; g.beginPath(); g.ellipse(x, y + 9, 7, 9, 0, 0, 7); g.fill(); g.fillStyle = '#E5AC3E'; g.fillRect(x - 3.5, y - 1, 7, 2.4); g.fillRect(x - 3.5, y + 17, 7, 2.4); }
-      /* the ground: grass, then a strip of tile, then earth */
-      g.fillStyle = '#8CC56B'; g.fillRect(0, GY, W, H - GY); g.fillStyle = '#6FAE55'; g.fillRect(0, GY, W, 7); g.fillStyle = '#F3DDB0'; g.fillRect(0, GY + 34, W, H - GY - 34);
-      for(let x = -((S.dist) % 34); x < W; x += 34){ g.fillStyle = '#E3372A'; g.fillRect(x + 6, GY + 34, 22, 9); g.fillStyle = '#1E7C84'; g.fillRect(x + 12, GY + 36.5, 10, 4); }
-      for(let x = -((S.dist) % 57); x < W; x += 57){ g.fillStyle = '#5E9C48'; g.fillRect(x + 20, GY + 14, 3, 6); g.fillRect(x + 25, GY + 12, 3, 8); g.fillRect(x + 30, GY + 15, 3, 5); }
+      const GY = H * .8, BG = GY - Math.min(46, H * .08), GX = W * .2, K = 1.2, m = S.dist / 40, ph = (Math.sin(m / 190 - 1.2) + 1) / 2, dusk = Math.max(0, 1 - Math.abs(ph - .62) / .3), night = Math.max(0, ph - .72) / .28, now = performance.now();
+      /* the meadow: sky colour above it, then the picture twice over, every other copy mirrored so the join never shows */
+      g.fillStyle = 'rgb(180,227,237)'; g.fillRect(0, 0, W, BG); const bg = lpic('meadow');
+      if(okIm(bg)){ const bh = Math.min(BG, Math.max(BG * .8, 300)), bw = bh * bg.naturalWidth / bg.naturalHeight, off = (S.dist * .2) % (bw * 2);
+        for(let i = 0, x = -off; x < W; i++, x += bw){ if(x + bw < 0) continue; g.save(); if(i % 2){ g.translate(x + bw, BG - bh); g.scale(-1, 1); } else g.translate(x, BG - bh); g.drawImage(bg, 0, 0, bw + 1, bh + 2); g.restore(); } }
+      g.fillStyle = 'rgba(255,250,236,.16)'; g.fillRect(0, 0, W, BG);          /* a little haze, so the goats stand out from the houses */
+      if(dusk > 0){ g.fillStyle = 'rgba(255,140,80,' + (.2 * dusk).toFixed(3) + ')'; g.fillRect(0, 0, W, BG); }
+      if(night > 0){ g.fillStyle = 'rgba(26,30,84,' + (.5 * night).toFixed(3) + ')'; g.fillRect(0, 0, W, BG); g.fillStyle = '#FFF6D8'; for(let i = 0; i < 34; i++){ g.globalAlpha = night * (.4 + .6 * Math.sin(now / 600 + i * 1.7) ** 2); g.fillRect((i * 97.3 + 13) % W, (i * 57.7 + 19) % (BG * .42), 1.8, 1.8); } g.globalAlpha = 1; }
+      /* a string of lanterns across the top, nearer than the houses */
+      const sag = x => 16 + Math.sin((x + S.dist * .45) / 70) * 7; g.strokeStyle = 'rgba(120,60,30,.5)'; g.lineWidth = 1.2; g.beginPath(); for(let x = -20; x <= W + 20; x += 10) g.lineTo(x, sag(x)); g.stroke();
+      for(let i = 0; i < 5; i++){ const x = ((i * 150 - S.dist * .45) % (W + 150) + W + 150) % (W + 150) - 75; put(lpic('lantern'), x, sag(x) + 40, 27); }
+      /* the ground: grass that meets the picture, a tiled kerb, then the path */
+      g.fillStyle = 'rgb(178,201,128)'; g.fillRect(0, BG, W, H - BG); const lawn = g.createLinearGradient(0, BG, 0, GY + 46); lawn.addColorStop(0, 'rgba(255,255,220,.22)'); lawn.addColorStop(1, 'rgba(70,120,40,.2)'); g.fillStyle = lawn; g.fillRect(0, BG, W, GY + 46 - BG); g.fillStyle = '#F3DDB0'; g.fillRect(0, GY + 46, W, H - GY - 46);
+      for(let x = -(S.dist * K % 34); x < W; x += 34){ g.fillStyle = '#E3372A'; g.fillRect(x + 6, GY + 46, 22, 9); g.fillStyle = '#1E7C84'; g.fillRect(x + 12, GY + 48.5, 10, 4); }
+      for(let x = -(S.dist * K % 210); x < W + 40; x += 210) put(lpic('tuft'), x + 30, GY + 44, 34);
       g.save(); g.translate(GX, GY); g.scale(K, K); g.translate(-GX, -GY);
-      for(const o of S.obs){ const x = GX + (o.wx - S.dist); if(x > W + 60 || x + o.w < -160) continue;
-        if(o.type === 'puddle'){ g.fillStyle = '#5FB4DD'; g.beginPath(); g.ellipse(x + o.w / 2, GY + 6, o.w / 2, 8, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(x + o.w * .36, GY + 4, o.w * .16, 2, 0, 0, 7); g.fill(); }
-        else if(o.type === 'bush'){ g.fillStyle = '#3F8F4E'; [[.25, .55, .3], [.52, .78, .34], [.78, .5, .28]].forEach(c => { g.beginPath(); g.arc(x + o.w * c[0], GY - o.h * c[1] + 4, o.w * c[2], 0, 7); g.fill(); }); g.fillRect(x + 4, GY - 8, o.w - 8, 8); g.fillStyle = '#F6A9C0'; [[.2, .6], [.5, .95], [.72, .55], [.42, .45]].forEach(c => { g.beginPath(); g.arc(x + o.w * c[0], GY - o.h * c[1] + 2, 3.2, 0, 7); g.fill(); }); }
-        else { const posts = o.type === 'gate' ? [0, o.w - 9] : [0, o.w - 7]; g.fillStyle = '#C0392B'; g.fillRect(x + 3, GY - o.h * .72, o.w - 6, 6); g.fillRect(x + 3, GY - o.h * .36, o.w - 6, 6); posts.forEach(pp => { g.fillStyle = '#E3372A'; g.fillRect(x + pp, GY - o.h, 8, o.h); g.fillStyle = '#E5AC3E'; g.fillRect(x + pp - 1.5, GY - o.h - 4, 11, 5); }); if(o.type === 'gate'){ g.fillStyle = '#E5AC3E'; g.fillRect(x - 3, GY - o.h - 10, o.w + 6, 5); } } }
-      for(const p of S.pk){ if(p.got) continue; const x = GX + (p.wx - S.dist), y = GY - p.y + Math.sin(now / 240 + p.wx) * 3; const gl = g.createRadialGradient(x, y - 12, 2, x, y - 12, 24); gl.addColorStop(0, 'rgba(255,225,140,.7)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); g.fillStyle = gl; g.fillRect(x - 24, y - 36, 48, 48); spr(g, 'packet', x, y, 22); }
-      for(let i = S.herd; i >= 1; i--){ const tt = S.t - i * .17, hs = S.hist.find(h => h.t >= tt), y = S.dead ? 0 : hs ? hs.y : 0, x = GX - i * 27; g.fillStyle = 'rgba(40,30,20,.18)'; g.beginPath(); g.ellipse(x, GY + 3, 13, 3, 0, 0, 7); g.fill(); spr(g, y > 3 ? 'leap' : 'stand', x, GY + 4 - y - (y > 3 ? 0 : Math.abs(Math.sin(S.t * 13 + i)) * 2.5), 40, y > 3); }
-      g.fillStyle = 'rgba(40,30,20,.2)'; g.beginPath(); g.ellipse(GX, GY + 3, 18 - Math.min(8, S.y / 14), 4, 0, 0, 7); g.fill();
-      if(S.dead) spr(g, 'fall', GX, GY + 6 - Math.max(-30, S.y), 58, false, Math.min(1.4, S.deadT * 3)); else spr(g, S.y > 3 ? 'leap' : 'stand', GX, GY + 5 - S.y - (S.y > 3 ? 0 : Math.abs(Math.sin(S.t * 13)) * 3), 58, S.y > 3);
+      for(const o of S.obs){ const x = GX + (o.wx - S.dist) + o.w / 2; if(x > W + 80 || x < -180) continue;
+        if(o.type === 'puddle') put(lpic('puddle'), x, GY + 13, o.vw);
+        else { g.fillStyle = 'rgba(40,60,20,.16)'; g.beginPath(); g.ellipse(x, GY + 3, o.vw * .46, 4, 0, 0, 7); g.fill(); put(lpic(o.type), x, GY + 5, o.vw); } }
+      for(const p of S.pk){ if(p.got) continue; const x = GX + (p.wx - S.dist), y = GY - p.y + Math.sin(now / 240 + p.wx) * 3; const gl = g.createRadialGradient(x, y - 12, 2, x, y - 12, 24); gl.addColorStop(0, 'rgba(255,225,140,.75)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); g.fillStyle = gl; g.fillRect(x - 24, y - 36, 48, 48); spr(g, 'packet', x, y, 22); }
+      const tilt = vy => Math.max(-.22, Math.min(.26, -vy / 2600));
+      for(let i = S.herd; i >= 1; i--){ const tt = S.t - i * .17, k = S.hist.findIndex(h => h.t >= tt), hs = S.hist[k], y = S.dead ? 0 : hs ? hs.y : 0, vy = k > 0 ? (hs.y - S.hist[k - 1].y) / Math.max(.001, hs.t - S.hist[k - 1].t) : 0, x = GX - i * 30;
+        g.fillStyle = 'rgba(40,60,20,.16)'; g.beginPath(); g.ellipse(x, GY + 3, 13, 3, 0, 0, 7); g.fill();
+        if(y > 3) put(gpic('leap'), x, GY + 2 - y, 42, tilt(vy)); else put(lpic(stride(i * 37)), x, GY + 5, 47); }
+      g.fillStyle = 'rgba(40,60,20,.2)'; g.beginPath(); g.ellipse(GX, GY + 3, 19 - Math.min(9, S.y / 12), 4, 0, 0, 7); g.fill();
+      if(S.dead) put(gpic('fall'), GX, GY + 6 - Math.max(-30, S.y), 60, Math.min(1.4, S.deadT * 3));
+      else if(S.y > 3) put(gpic('leap'), GX, GY + 2 - S.y, 60, tilt(S.vy));
+      else put(lpic(S.started || S.dist > 0 ? stride(0) : 'run3'), GX, GY + 6, 68);
       S.puffs = S.puffs.filter(p => (p.t += dt) < .4); S.puffs.forEach(p => { const k = p.t / .4, x = GX + (p.wx - S.dist); g.globalAlpha = (1 - k) * .6; g.fillStyle = '#FFF8E8'; [-1, 1].forEach(s => { g.beginPath(); g.arc(x + s * (10 + k * 14), GY + 2 - k * 6, 5, 0, 7); g.fill(); }); g.globalAlpha = 1; });
       g.restore();
       S.floats = S.floats.filter(f => (f.t += dt) < 1.4); S.floats.forEach(f => { g.globalAlpha = Math.max(0, 1 - f.t / 1.4); g.textAlign = 'center'; g.font = '700 16px Inter, system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(f.s, W / 2, GY * .3 - f.t * 20); g.fillStyle = '#E3372A'; g.fillText(f.s, W / 2, GY * .3 - f.t * 20); g.globalAlpha = 1; });
     }
-    const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats do not like getting wet.'};
+    const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats do not like getting wet.', gifts:'Right into the gift boxes.', kumquat:'The kumquat tree did not move.'};
     function end(){ over = true; cancelAnimationFrame(raf); const m = Math.floor(S.dist / 40), best = store.get('best.leap', 0) || 0, rk = rankOf(RANKS, m); if(m > best) store.set('best.leap', m);
       finish(ID, {n:S.packets, unit:S.packets === 1 ? 'red packet' : 'red packets', cn:rk.cn, en:rk.en, sum:(WHY[S.dead] || '') + ' You ran ' + m + ' metres with a herd of ' + (S.herd + 1) + '.' + (m > best && best ? ' A new best.' : best ? ' Your best is ' + Math.max(best, m) + '.' : '')}); }
     ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.leap', 0); if(b) q(ID, '.g-tick').textContent = 'Your best run: ' + b + ' metres. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
-      auto(on){ bot = on; }, state(){ return S ? {m:Math.floor(S.dist / 40), packets:S.packets, herd:S.herd, v:Math.round(S.v), obs:S.obs.length, pk:S.pk.length, dead:S.dead} : null; },
+      auto(on){ bot = on; }, state(){ return S ? {m:Math.floor(S.dist / 40), packets:S.packets, herd:S.herd, v:Math.round(S.v), obs:S.obs.length, pk:S.pk.length, dead:S.dead, y:Math.round(S.y), frame:stride(0), art:Object.keys(LP).filter(k => !okIm(LP[k]))} : null; },
       soak(sec){ const keep = [S, bot, over, W]; sim = true; bot = true; simLog = {deaths:{}, runs:[]}; W = W || 390; fresh(); let far = 0; for(let i = 0; i < sec * 60; i++){ update(1 / 60); far = Math.max(far, S.dist); } const r = {deaths:simLog.deaths, runs:simLog.runs.length, longest:Math.round(far / 40), list:simLog.runs.slice(0, 12), obs:S.obs.length, hist:S.hist.length}; sim = false; [S, bot, over] = keep; return r; } };
-  })();
-
-  /* ---------------- OVER THE RIDGE: hop across the mountain pass, row by row ---------------- */
-  (function(){
-    const ID = 'ridge', G = gameOf(ID), COLS = 7;
-    const RANKS = [{min:0, cn:'小羊', en:'Kid Goat'}, {min:20, cn:'山羊', en:'Mountain Goat'}, {min:50, cn:'领头羊', en:'Lead Goat'}, {min:100, cn:'翻山越岭', en:'Over Every Ridge'}];
-    let cv, g, W = 0, H = 0, T = 56, S = null, raf = 0, last = 0, over = true, bot = false, sim = false, simLog = null, down = null;
-    function build(){
-      R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
-        startHTML(G, '<div class="gt-art rd-art"><i class="rd-s1"></i><i class="rd-s2"></i><i class="rd-s3"></i><img class="rd-o" src="assets/goat/orange.webp" alt=""><img class="rd-g" src="assets/goat/stand.webp" alt=""><img class="rd-p" src="assets/goat/packet.webp" alt=""></div>',
-          'Year Of The Goat', 'Cross the mountain pass', 'Tap to hop forward, swipe to step sideways or back. Mind the runaway oranges, ride the logs over the streams, and keep moving or the eagle comes.') + `
-        <div class="view gt-game" hidden>
-          <div class="hud"><div class="gt-steps"><b class="gt-n">0</b><span>rows</span></div><div class="lp-herd rd-msg"></div><div class="pk"><i></i><b class="gt-pk">0</b></div></div>
-          <div class="gt-stage"><canvas aria-label="The goat on the mountain pass"></canvas><p class="gt-tip">Tap to hop forward. Swipe to step sideways.</p></div>
-          <div class="gt-keys three"><button class="rd-l" aria-label="Step left">Left</button><button class="rd-u">Hop</button><button class="rd-r" aria-label="Step right">Right</button></div>
-        </div>` + endHTML() + '</div>';
-      wire(ID, start); cv = q(ID, 'canvas');
-      const press = (dx, dy) => e => { e.preventDefault(); move(dx, dy); };
-      q(ID, '.rd-l').addEventListener('pointerdown', press(-1, 0)); q(ID, '.rd-r').addEventListener('pointerdown', press(1, 0)); q(ID, '.rd-u').addEventListener('pointerdown', press(0, 1));
-      cv.addEventListener('pointerdown', e => { e.preventDefault(); down = [e.clientX, e.clientY]; });
-      cv.addEventListener('pointerup', e => { if(!down) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = null; if(Math.max(Math.abs(dx), Math.abs(dy)) < 18) move(0, 1); else if(Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0); else move(0, dy < 0 ? 1 : -1); });
-      document.addEventListener('keydown', e => { if(over || !R(ID).classList.contains('on')) return; const k = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1], ' ':[0, 1]}[e.key]; if(k){ e.preventDefault(); move(k[0], k[1]); } });
-      addEventListener('resize', () => { if(cv && !over){ [g, W, H] = fitCanvas(cv); T = W / COLS; } }); ['stand','leap','fall','packet','orange','cloud'].forEach(gpic);
-    }
-    function gen(r){
-      if(r < 3) return {type:'grass', bl:new Set(), item:null};
-      const prev = S.rows[r - 1], prev2 = S.rows[r - 2], hard = Math.min(1, r / 120), run = prev.type !== 'grass' && prev2.type !== 'grass';
-      const x = Math.random(), type = run ? 'grass' : x < .36 ? 'grass' : x < .7 ? 'roll' : 'stream';
-      if(type === 'grass'){ const bl = new Set(), n = Math.floor(Math.random() * 3.4); while(bl.size < n) bl.add(Math.floor(Math.random() * COLS)); const free = [...Array(COLS).keys()].filter(c => !bl.has(c)); return {type, bl, item:Math.random() < .34 ? {c:free[Math.floor(Math.random() * free.length)]} : null}; }
-      const dir = Math.random() < .5 ? -1 : 1;
-      if(type === 'roll'){ const n = 1 + Math.floor(Math.random() * (1.6 + hard * 1.2)); return {type, dir, sp:(1.5 + hard * 2.1) * (.8 + Math.random() * .5), n, len:1, off:Math.random() * 20, rock:Math.random() < .35}; }
-      return {type, dir, sp:(.85 + hard * 1.1) * (.8 + Math.random() * .5), n:2, len:Math.random() < .5 - hard * .25 ? 3 : 2, off:Math.random() * 20};
-    }
-    const mod = (a, p) => ((a % p) + p) % p;
-    function cents(row, t){ const P = COLS + row.len + 2, out = []; for(let k = 0; k < row.n; k++) out.push(mod(row.off + k * P / row.n + row.dir * row.sp * t, P) - (row.len / 2 + 1)); return out; }
-    const need = r => { while(S.rows.length <= r) S.rows.push(gen(S.rows.length)); return S.rows[r]; };
-    function fresh(){ S = {rows:[], gx:3, gr:0, hop:null, top:0, packets:0, t:0, idle:0, eagle:null, dead:null, deadT:0, face:1, cam:0, floats:[], started:false, think:0}; need(18); }
-    function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); T = W / COLS; fresh(); over = false; q(ID, '.gt-n').textContent = '0'; q(ID, '.gt-pk').textContent = '0'; q(ID, '.rd-msg').textContent = ''; q(ID, '.gt-tip').hidden = false;
-      cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
-    function move(dx, dy){
-      if(over || !S || S.dead || S.hop) return; if(!sim) audio(); const cur = S.rows[S.gr], nr = S.gr + dy; if(nr < 0 || nr < S.top - 3) return; const tr = need(nr); need(nr + 16);
-      let col = Math.max(0, Math.min(COLS - 1, Math.round(S.gx) + dx)), nx = col; if(dy === 0 && cur.type === 'stream') nx = Math.max(0, Math.min(COLS - 1, S.gx + dx));
-      if(dy === 0 && nx === S.gx) return; if(tr.type === 'grass' && tr.bl.has(col)){ if(!sim) tone(160, 0, .07, 'sine', .2, 110); return; }
-      S.hop = {fx:S.gx, fr:S.gr, t:0}; S.gx = nx; S.gr = nr; if(dx) S.face = dx; S.started = true;
-      if(!sim){ q(ID, '.gt-tip').hidden = true; pip(dy > 0 ? 500 + (S.gr % 8) * 30 : 420); }
-      if(S.gr > S.top){ S.top = S.gr; S.idle = 0; if(S.eagle && S.eagle.t < 1.5){ S.eagle = null; if(!sim) q(ID, '.rd-msg').textContent = ''; } if(!sim) q(ID, '.gt-n').textContent = S.top; }
-      if(tr.type === 'grass' && tr.item && tr.item.c === col){ tr.item = null; S.packets++; if(!sim){ coin(); q(ID, '.gt-pk').textContent = S.packets; S.floats.push({t:0, s:'+1', x:col, r:nr}); } }
-    }
-    function die(why){ S.dead = why; S.deadT = 0; if(sim){ simLog.deaths[why] = (simLog.deaths[why] || 0) + 1; simLog.runs.push(S.top); fresh(); return; } buzz(); bleat(196, .14); if(why === 'splash' || why === 'swept') noise(0, .25, 900, .5); }
-    function safe(row, col, t){ if(row.type === 'grass') return !row.bl.has(col); if(row.type === 'roll') return [0, .12, .24, .36].every(d => cents(row, t + d).every(c => Math.abs(c - col) > 1.15)); return cents(row, t + .1).some(c => Math.abs(c - col) < row.len / 2 - .25); }
-    function think(){ const cur = S.rows[S.gr], nxt = need(S.gr + 1), col = Math.round(S.gx);
-      if(safe(nxt, col, S.t)) return move(0, 1);
-      if(cur.type === 'grass'){ for(const d of [1, -1, 2, -2]){ const c = col + d; if(c >= 0 && c < COLS && !cur.bl.has(col + Math.sign(d)) && safe(nxt, c, S.t)) return move(Math.sign(d), 0); } }
-      else if(cur.type === 'stream'){ if(S.gx < 1.2 && cur.dir < 0) move(1, 0); else if(S.gx > COLS - 2.2 && cur.dir > 0) move(-1, 0); }
-      else if(cents(cur, S.t + .25).some(c => Math.abs(c - col) < 1.3)){ if(S.gr > 0 && safe(S.rows[S.gr - 1], col, S.t)) move(0, -1); } }
-    function update(dt){
-      if(S.dead){ S.deadT += dt; if(S.deadT > 1 && !sim) end(); return; }
-      S.t += dt; if(S.hop){ S.hop.t += dt / .11; if(S.hop.t >= 1) S.hop = null; }
-      const row = S.rows[S.gr], landed = !S.hop || S.hop.t > .55;
-      if(row.type === 'stream'){ const on = cents(row, S.t).some(c => Math.abs(c - S.gx) < row.len / 2 + .08); if(on){ S.gx += row.dir * row.sp * dt; if(S.gx < -.45 || S.gx > COLS - .55){ die('swept'); return; } } else if(landed){ die('splash'); return; } }
-      else if(row.type === 'roll' && landed && cents(row, S.t).some(c => Math.abs(c - S.gx) < .66)){ die(row.rock ? 'rock' : 'orange'); return; }
-      if(S.started){ S.idle += dt; if(S.idle > 5 && !S.eagle){ S.eagle = {t:0}; if(!sim){ tone(1400, 0, .35, 'sawtooth', .05, 900); q(ID, '.rd-msg').textContent = 'Eagle! Keep moving'; } } }
-      if(S.eagle){ S.eagle.t += dt; if(S.eagle.t >= 2){ die('eagle'); return; } }
-      if(bot && !S.hop){ S.think -= dt; if(S.think <= 0){ S.think = .05; think(); } }
-      S.cam += (S.gr - S.cam) * Math.min(1, dt * 8);
-    }
-    function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
-    function draw(dt){
-      const BY = H * .7, now = performance.now(), yOf = r => BY - (r - S.cam) * T, lo = Math.max(0, Math.floor(S.cam - (H - BY) / T - 1)), hi = Math.ceil(S.cam + BY / T + 1);
-      g.fillStyle = '#92CB70'; g.fillRect(0, 0, W, H);
-      for(let r = lo; r <= hi; r++){ const row = need(r), y = yOf(r), top = y - T / 2;
-        if(row.type === 'grass'){ g.fillStyle = r % 2 ? '#9CD27A' : '#90C96E'; g.fillRect(0, top, W, T + 1); for(let c = 0; c < COLS; c++){ if((r * 31 + c * 17) % 5 === 0){ g.fillStyle = '#7DB85E'; g.fillRect(c * T + T * .3, top + T * .6, 3, 6); g.fillRect(c * T + T * .38, top + T * .55, 3, 8); } } }
-        else if(row.type === 'roll'){ g.fillStyle = '#EBD3A2'; g.fillRect(0, top, W, T + 1); g.fillStyle = 'rgba(160,120,60,.22)'; for(let x = mod(row.dir * now * .02, 26) - 26; x < W; x += 26) g.fillRect(x, y - 1.5, 13, 3); g.fillStyle = 'rgba(120,90,40,.25)'; g.fillRect(0, top, W, 3); g.fillRect(0, top + T - 3, W, 3); }
-        else { g.fillStyle = '#6FBDE2'; g.fillRect(0, top, W, T + 1); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.6; for(let k = 0; k < 3; k++){ g.beginPath(); for(let x = 0; x <= W; x += 8) g.lineTo(x, top + T * (.25 + k * .25) + Math.sin((x + row.dir * now * .05 + k * 40) / 18) * 2.2); g.stroke(); } } }
-      for(let r = hi; r >= lo; r--){ const row = S.rows[r], y = yOf(r);
-        if(row.type === 'grass'){ row.bl.forEach(c => { const x = (c + .5) * T; if((r * 7 + c) % 2){ g.fillStyle = 'rgba(40,30,20,.18)'; g.beginPath(); g.ellipse(x, y + T * .3, T * .34, T * .1, 0, 0, 7); g.fill(); g.fillStyle = '#9A958C'; g.beginPath(); g.ellipse(x, y + T * .08, T * .36, T * .28, 0, 0, 7); g.fill(); g.fillStyle = '#B9B4AA'; g.beginPath(); g.ellipse(x - T * .08, y - T * .02, T * .2, T * .13, 0, 0, 7); g.fill(); }
-            else { g.fillStyle = '#8A5A34'; g.fillRect(x - 3, y + T * .1, 6, T * .24); g.fillStyle = '#2F7D4A'; [[.36, .12], [.28, -.1], [.2, -.3]].forEach(p => { g.beginPath(); g.moveTo(x - T * p[0], y + T * p[1]); g.lineTo(x + T * p[0], y + T * p[1]); g.lineTo(x, y + T * (p[1] - .34)); g.fill(); }); g.fillStyle = '#F6A9C0'; g.beginPath(); g.arc(x + T * .1, y - T * .12, 2.6, 0, 7); g.fill(); } });
-          if(row.item) spr(g, 'packet', (row.item.c + .5) * T, y + T * .28 + Math.sin(now / 240 + r) * 2, T * .4); }
-        else if(row.type === 'roll'){ cents(row, S.t).forEach(c => { const x = (c + .5) * T, rot = c * row.dir * 2.2; g.fillStyle = 'rgba(40,30,20,.2)'; g.beginPath(); g.ellipse(x, y + T * .34, T * .34, T * .09, 0, 0, 7); g.fill();
-            if(row.rock){ g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = '#8C877E'; g.beginPath(); g.moveTo(-T * .38, 0); g.lineTo(-T * .2, -T * .34); g.lineTo(T * .18, -T * .38); g.lineTo(T * .4, -T * .05); g.lineTo(T * .24, T * .34); g.lineTo(-T * .22, T * .36); g.fill(); g.fillStyle = '#A9A49A'; g.fillRect(-T * .14, -T * .2, T * .2, T * .12); g.restore(); }
-            else { const im = gpic('orange'); if(okIm(im)){ g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(im, -T * .42, -T * .42, T * .84, T * .84 * im.naturalHeight / im.naturalWidth); g.restore(); } } }); }
-        else cents(row, S.t).forEach(c => { const x = (c + .5) * T, w = row.len * T - 8, h = T * .62; g.fillStyle = '#8A5A34'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h / 2 + 3, w, h, h / 2) : g.rect(x - w / 2, y - h / 2 + 3, w, h); g.fill(); g.fillStyle = '#A9743F'; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h / 2, w, h - 4, h / 2) : g.rect(x - w / 2, y - h / 2, w, h - 4); g.fill(); g.strokeStyle = 'rgba(90,55,25,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w / 2 + 14, y - 5); g.lineTo(x + w / 2 - 14, y - 5); g.moveTo(x - w / 2 + 22, y + 3); g.lineTo(x + w / 2 - 22, y + 3); g.stroke(); g.fillStyle = '#C99A62'; g.beginPath(); g.ellipse(x + (row.dir > 0 ? 1 : -1) * (w / 2 - 6), y - 2, 5, h / 2 - 4, 0, 0, 7); g.fill(); });
-        if(r === S.gr || (S.hop && r === S.hop.fr)){ if(r !== S.gr && S.hop) continue;
-          let gx = S.gx, gy = yOf(S.gr), lift = 0; if(S.hop){ const k = S.hop.t; gx = S.hop.fx + (S.gx - S.hop.fx) * k; gy = yOf(S.hop.fr) + (gy - yOf(S.hop.fr)) * k; lift = Math.sin(Math.PI * k) * T * .34; }
-          const x = (gx + .5) * T;
-          if(S.dead === 'splash' || S.dead === 'swept'){ const k = Math.min(1, S.deadT / .6); g.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, gy + T * .1, T * (.2 + k * .5), T * (.08 + k * .2), 0, 0, 7); g.stroke(); if(k < .5) spr(g, 'fall', x, gy + T * .34 + k * T * .5, T * .9 * (1 - k), false, k * 2); }
-          else if(S.dead === 'eagle'){ const k = Math.min(1, S.deadT / .8); spr(g, 'fall', x, gy + T * .34 - k * H * .7, T * .95, false, k * 2); }
-          else if(S.dead){ g.save(); g.translate(x, gy + T * .3); g.scale(1.25, .35); spr(g, 'stand', 0, 0, T * .95, S.face < 0); g.restore(); }
-          else { g.fillStyle = 'rgba(40,30,20,.22)'; g.beginPath(); g.ellipse(x, gy + T * .32, T * (S.hop ? .2 : .3), T * .08, 0, 0, 7); g.fill(); spr(g, S.hop ? 'leap' : 'stand', x, gy + T * .36 - lift, T * .98, S.hop ? S.face > 0 : S.face < 0); } } }
-      S.floats = S.floats.filter(f => (f.t += dt) < 1); S.floats.forEach(f => { g.globalAlpha = 1 - f.t; g.textAlign = 'center'; g.font = '700 15px Inter, system-ui, sans-serif'; g.fillStyle = '#16324A'; g.fillText(f.s, (f.x + .5) * T, yOf(f.r) - T * .5 - f.t * 24); g.globalAlpha = 1; });
-      /* mist at the far end of the pass, and the eagle: a warning on both edges first, then the swoop */
-      const mist = g.createLinearGradient(0, 0, 0, T * 1.6); mist.addColorStop(0, 'rgba(255,247,230,.95)'); mist.addColorStop(1, 'rgba(255,247,230,0)'); g.fillStyle = mist; g.fillRect(0, 0, W, T * 1.6);
-      if(S.eagle && S.dead !== 'eagle'){ const k = S.eagle.t / 2, pulse = .5 + .5 * Math.sin(now / 90); g.fillStyle = 'rgba(227,55,42,' + (.35 + .5 * pulse) + ')'; [0, 1].forEach(s => { const x = s ? W - 8 : 8, d = s ? -1 : 1, y = yOf(S.gr); g.beginPath(); g.moveTo(x, y - 16); g.lineTo(x + d * 16, y); g.lineTo(x, y + 16); g.fill(); });
-        const ex = (S.gx + .5) * T + Math.sin(now / 300) * 30 * (1 - k), ey = -40 + (yOf(S.gr) - T * .3 + 40) * k * k, flap = Math.sin(now / 110) * 10; g.fillStyle = 'rgba(40,30,20,' + (.12 + .2 * k) + ')'; g.beginPath(); g.ellipse((S.gx + .5) * T, yOf(S.gr) + T * .3, T * (.3 + k * .4), T * .12, 0, 0, 7); g.fill();
-        g.fillStyle = '#4A3526'; g.beginPath(); g.moveTo(ex, ey + 10); g.lineTo(ex - 46, ey - 8 - flap); g.lineTo(ex - 18, ey + 2); g.lineTo(ex, ey - 6); g.lineTo(ex + 18, ey + 2); g.lineTo(ex + 46, ey - 8 - flap); g.fill(); g.fillStyle = '#F4EBDD'; g.beginPath(); g.arc(ex, ey - 4, 5, 0, 7); g.fill(); g.fillStyle = '#E5AC3E'; g.fillRect(ex - 1.5, ey, 3, 5); }
-    }
-    const WHY = {orange:'Flattened by a runaway orange.', rock:'A boulder came through.', splash:'Into the stream. Goats do not like getting wet.', swept:'The log carried you off downstream.', eagle:'The eagle got there first. Keep moving next time.'};
-    function end(){ over = true; cancelAnimationFrame(raf); const n = S.top, best = store.get('best.ridge', 0) || 0, rk = rankOf(RANKS, n); if(n > best) store.set('best.ridge', n);
-      finish(ID, {n:S.packets, unit:S.packets === 1 ? 'red packet' : 'red packets', cn:rk.cn, en:rk.en, sum:(WHY[S.dead] || '') + ' You crossed ' + n + (n === 1 ? ' row.' : ' rows.') + (n > best && best ? ' A new best.' : best ? ' Your best is ' + Math.max(best, n) + '.' : '')}); }
-    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.ridge', 0); if(b) q(ID, '.g-tick').textContent = 'Your best crossing: ' + b + ' rows. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
-      auto(on){ bot = on; }, state(){ return S ? {top:S.top, gr:S.gr, gx:+S.gx.toFixed(2), packets:S.packets, dead:S.dead, eagle:!!S.eagle, rows:S.rows.length, type:S.rows[S.gr].type} : null; },
-      soak(sec){ const keep = [S, bot, over]; sim = true; bot = true; simLog = {deaths:{}, runs:[]}; fresh(); let far = 0, made = 0; for(let i = 0; i < sec * 60; i++){ update(1 / 60); far = Math.max(far, S.top); made = Math.max(made, S.rows.length); } const kinds = {}; S.rows.forEach(r => kinds[r.type] = (kinds[r.type] || 0) + 1);
-        const r = {deaths:simLog.deaths, runs:simLog.runs.length, longest:far, list:simLog.runs.slice(0, 14), rowsHeld:made, kinds}; sim = false; [S, bot, over] = keep; return r; } };
   })();
 })();

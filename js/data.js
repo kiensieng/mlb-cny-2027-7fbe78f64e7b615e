@@ -153,7 +153,6 @@ const GAMES = [
   {id:'packer', cn:'打包',   en:'Packer For A Day',             line:'One shift at Mdm Ling. Pack every order before the van leaves.'},
   {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room should not be here at New Year. Find them.'},
   {id:'goat',   cn:'步步高升', en:'Up The Mountain',            line:'Hop the goat up the cliffs. It never ends, so see how high you can go.', trial:true},
-  {id:'ridge',  cn:'翻山越岭', en:'Over The Ridge',             line:'Hop across the mountain pass. Mind the runaway oranges and ride the logs.', trial:true},
   {id:'leap',   cn:'跳跳羊',   en:'Bleat And Leap',             line:'One tap, one jump. Collect red packets and the herd grows behind you.', trial:true}
 ];
 

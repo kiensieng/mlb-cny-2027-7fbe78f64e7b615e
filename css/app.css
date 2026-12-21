@@ -942,17 +942,12 @@ a.hear{text-decoration:none;display:inline-block}
 
 /* ---------- the two try-out goat games ---------- */
 .gm-card em.try{background:var(--mustard);color:var(--navy)}
-.gt-keys.one{grid-template-columns:1fr}.gt-keys.three{grid-template-columns:1fr 1.35fr 1fr}
-.gt-keys .rd-u{background:var(--teal);box-shadow:0 5px 0 #145A60}.gt-keys .rd-u:active{box-shadow:0 1px 0 #145A60}
-.gt-keys .rd-l::before{content:"\2039\00a0\00a0";font-size:20px;letter-spacing:0}.gt-keys .rd-r::after{content:"\00a0\00a0\203A";font-size:20px;letter-spacing:0}
+.gt-keys.one{grid-template-columns:1fr}
 .lp-herd{flex:1;text-align:center;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);white-space:nowrap}
-.rd-msg{color:var(--red)}
-.lp-art .lp-ground{position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(180deg,#6FAE55 0,#6FAE55 12%,#8CC56B 12%)}
-.lp-art .lp-fence{position:absolute;left:58%;bottom:24%;width:9%;height:22%;border:solid #E3372A;border-width:0 6px;background:linear-gradient(180deg,transparent 22%,#C0392B 22%,#C0392B 36%,transparent 36%,transparent 60%,#C0392B 60%,#C0392B 74%,transparent 74%)}
-.lp-g1{left:48%;bottom:44%;width:26%;animation:gthop 1.3s ease-in-out infinite}.lp-g2{left:22%;bottom:22%;width:17%}.lp-g3{left:6%;bottom:22%;width:15%}
-.lp-p{left:60%;top:10%;width:8%;animation:gthop 1.5s ease-in-out .3s infinite}
-.rd-art{background:#92CB70}
-.rd-art i{position:absolute;left:0;right:0;height:25%}
-.rd-s1{top:0;background:#9CD27A}.rd-s2{top:25%;background:#6FBDE2}.rd-s3{top:50%;background:#EBD3A2}
-.rd-o{left:62%;top:51%;width:16%;animation:rdroll 2.4s linear infinite}.rd-g{left:40%;bottom:2%;width:19%;animation:gthop 1.4s ease-in-out infinite}.rd-p{left:20%;top:5%;width:8%}
-@keyframes rdroll{from{transform:translateX(120%) rotate(0)}to{transform:translateX(-380%) rotate(-720deg)}}
+
+.lp-art{background:rgb(180,227,237) url(../assets/leap/meadow.jpg) 30% 100%/auto 86% repeat-x;background-origin:content-box;padding-bottom:0}
+.lp-art .lp-ground{position:absolute;left:0;right:0;bottom:0;height:16%;background:linear-gradient(180deg,rgb(178,201,128) 0,rgb(178,201,128) 58%,#E3372A 58%,#E3372A 70%,#F3DDB0 70%)}
+.lp-art{background-position:30% 84%}
+.lp-f{left:60%;bottom:9%;width:20%}
+.lp-g1{left:46%;bottom:30%;width:27%;animation:gthop 1.3s ease-in-out infinite}.lp-g2{left:20%;bottom:8%;width:19%}.lp-g3{left:3%;bottom:8%;width:17%}
+.lp-p{left:63%;top:14%;width:8%;animation:gthop 1.5s ease-in-out .3s infinite}
