@@ -152,8 +152,7 @@ const GAMES = [
   {id:'door',   cn:'拜年',   en:'At The Door',                  line:'A relative walks in. Pick the right greeting, collect a red packet.'},
   {id:'packer', cn:'打包',   en:'Packer For A Day',             line:'One shift at Mdm Ling. Pack every order before the van leaves.'},
   {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room should not be here at New Year. Find them.'},
-  {id:'goat',   cn:'步步高升', en:'Up The Mountain',            line:'Hop the goat up the cliffs. It never ends, so see how high you can go.', trial:true},
-  {id:'leap',   cn:'跳跳羊',   en:'Bleat And Leap',             line:'One tap, one jump. Collect red packets and the herd grows behind you.', trial:true}
+  {id:'leap',   cn:'金羊迎春', en:'Lucky Goat Run',             line:'Tap to jump. Collect red packets and more goats join your run.'}
 ];
 
 /* LO HEI. Ingredients and lines follow the brand's own 2026 guide (WHAT TO SAY DURING LO HEI.png); the English meanings and the two

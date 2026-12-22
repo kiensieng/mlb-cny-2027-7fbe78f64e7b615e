@@ -110,8 +110,8 @@ document.addEventListener('click', e => { if(e.target.closest('[data-street]')){
   const wake = e => { if((e && e.target && e.target.closest && e.target.closest('#mute')) || !atHome() || muted) return; audio(); themeOn(.3);
     if(ac && ac.state === 'running') ['pointerdown','touchend','click','keydown'].forEach(n => document.removeEventListener(n, wake, true)); };
   ['pointerdown','touchend','click','keydown'].forEach(n => document.addEventListener(n, wake, true));
-  if(!muted && !/^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|goat|leap)/.test(location.hash.slice(1))){ audio(); themeOn(.3); }
-  const st = $('#stage'), hash = location.hash.slice(1), deep = /^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|goat|leap)/.test(hash);
+  if(!muted && !/^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|leap)/.test(location.hash.slice(1))){ audio(); themeOn(.3); }
+  const st = $('#stage'), hash = location.hash.slice(1), deep = /^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|leap)/.test(hash);
   /* a shared link goes straight to its room, with no opening in the way */
   if(deep){ st.classList.add('ready');
     if(hash.startsWith('fam=')) openRoom('family', {shared: hash.slice(4)});
