@@ -59,7 +59,7 @@
           'New Year Greetings', 'Six visitors, six greetings', 'A relative walks in. Pick the greeting that suits them. Get it right and a red packet is yours.') + `
         <div class="view dr-game" hidden>
           <div class="hud"><div class="dr-steps"></div><div class="pk"><i></i><b class="dr-n">0</b></div></div>
-          <div class="doorway"><div class="arch"><span class="lan l1"></span><span class="lan l2"></span><img class="dr-who" alt=""><em class="plus dr-plus"></em><div class="dr-tag"><b></b><span></span><em></em></div></div></div>
+          <div class="doorway"><div class="arch"><span class="lan l1"></span><span class="lan l2"></span><img class="dr-who" alt=""><em class="plus dr-plus"></em><div class="dr-tag"><b></b><span></span><em></em></div></div><p class="dr-bub" aria-live="polite"></p></div>
           <div class="ask"><small class="dr-you"></small><b class="dr-q">Pick your greeting</b></div>
           <div class="dr-opts"></div>
           <div class="dr-react" hidden><p class="dr-say"></p><div class="dr-right"><small></small><b></b><span></span></div><button class="btn dr-next">Next Visitor</button></div>
@@ -72,7 +72,7 @@
       q(ID, '.dr-steps').innerHTML = order.map((_, i) => '<i class="' + (i < n ? 'done' : i === n ? 'now' : '') + '"></i>').join('');
       q(ID, '.dr-you').textContent = v.name + ' is at the door'; const tag = q(ID, '.dr-tag'); tag.querySelector('b').textContent = v.cn; tag.querySelector('span').textContent = v.py; tag.querySelector('em').textContent = v.name.replace(/^Your /, ''); tag.classList.remove('in'); void tag.offsetWidth; tag.classList.add('in'); q(ID, '.dr-q').textContent = 'Pick your greeting';
       const img = q(ID, '.dr-who'); img.className = 'dr-who'; img.src = 'assets/people/' + v.who + '.webp'; void img.offsetWidth; img.classList.add('in');
-      q(ID, '.dr-react').hidden = true; const box = q(ID, '.dr-opts'); box.hidden = false; box.innerHTML = '';
+      q(ID, '.dr-bub').className = 'dr-bub'; q(ID, '.dr-react').hidden = true; const box = q(ID, '.dr-opts'); box.hidden = false; box.innerHTML = '';
       shuffle(v.opts).forEach(o => { const g = GREET[o.g], b = document.createElement('button'); b.className = 'gopt';
         b.innerHTML = '<b>' + o.g + '</b><span>' + g.py + '</span><em>' + (GREET_SHORT[o.g] || '') + '</em>'; b.onclick = () => pick(o, v); box.appendChild(b); });
     }
@@ -82,7 +82,7 @@
         const k = q(ID, '.pk'); k.classList.remove('bump'); void k.offsetWidth; k.classList.add('bump'); q(ID, '.dr-n').textContent = score; }
       else { buzz(); img.classList.add('odd'); missed.push(v); }
       q(ID, '.dr-q').textContent = o.ok ? 'A red packet for you' : 'No red packet this time';
-      q(ID, '.dr-say').textContent = o.say; q(ID, '.dr-say').className = 'dr-say ' + (o.ok ? 'ok' : 'no');
+      const bub = q(ID, '.dr-bub'); bub.textContent = o.re || ''; bub.className = 'dr-bub ' + (o.ok ? 'ok' : 'no'); void bub.offsetWidth; if(o.re) bub.classList.add('in'); q(ID, '.dr-say').textContent = o.say; q(ID, '.dr-say').className = 'dr-say ' + (o.ok ? 'ok' : 'no');
       q(ID, '.dr-right small').textContent = o.ok ? 'You said' : 'Say this next time';
       q(ID, '.dr-right b').textContent = right.g; q(ID, '.dr-right span').textContent = g.py + ' · ' + g.en;
       q(ID, '.dr-next').textContent = n + 1 >= order.length ? 'See My Red Packets' : 'Next Visitor';

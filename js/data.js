@@ -175,7 +175,7 @@ const LOHEI_BONUS = [
   {cn:'喜气洋洋', py:'xǐ qì yáng yáng', en:'Full of joy. 洋 sounds just like 羊, the goat'}
 ];
 
-/* AT THE DOOR. Who walks in, the three greetings on offer, and what happens after each. One greeting fits (ok).
+/* AT THE DOOR. Who walks in, the three greetings on offer, what they say back (re, in a speech bubble) and what happens after each (say). One greeting fits (ok).
    Greetings are looked up in SAY above; the three below are only ever wrong answers. */
 const GREET_EXTRA = {
   '早生贵子': {py:'zǎo shēng guì zǐ',   en:'May you have a child soon. One for newlyweds.'},
@@ -187,37 +187,37 @@ const GREET_SHORT = {'身体健康':'Good health', '龙马精神':'Full of vigou
   '早生贵子':'A baby soon', '生意兴隆':'Booming business', '红包拿来':'Red packet, please'};
 const DOOR = [
   {who:'elderF', name:'Grandma', cn:'奶奶', py:'nǎi nai', opts:[
-    {g:'身体健康', ok:1, say:'She squeezes both your hands. Good health is the one she waits for.'},
-    {g:'学业进步', say:'Grandma finished school before your parents were born. She laughs anyway.'},
-    {g:'早生贵子', say:'That one is for newlyweds. Grandma raises an eyebrow.'}]},
+    {g:'身体健康', ok:1, say:'She squeezes both your hands. Good health is the one she waits for.', re:"Good, good. You stay healthy too."},
+    {g:'学业进步', say:'Grandma finished school before your parents were born. She laughs anyway.', re:"Aiyo, my school days are long over."},
+    {g:'早生贵子', say:'That one is for newlyweds. Grandma raises an eyebrow.', re:"Aiyo. At my age."}]},
   {who:'elderM', name:'Grandpa', cn:'爷爷', py:'yé ye', opts:[
-    {g:'福寿安康', ok:1, say:'He nods slowly, very pleased. Blessings, long life and health, in four words.'},
-    {g:'快高长大', say:'Grandpa is as tall as he is going to get.'},
-    {g:'步步高升', say:'He retired years ago. There is no ladder left to climb.'}]},
+    {g:'福寿安康', ok:1, say:'He nods slowly, very pleased. Blessings, long life and health, in four words.', re:"Thank you. Come, come in and eat."},
+    {g:'快高长大', say:'Grandpa is as tall as he is going to get.', re:"I'm already shrinking, you know."},
+    {g:'步步高升', say:'He retired years ago. There is no ladder left to climb.', re:"I retired long ago lah."}]},
   {who:'midF', name:'Auntie', cn:'阿姨', py:'ā yí', opts:[
-    {g:'万事如意', ok:1, say:'She beams. May everything go your way too, she says.'},
-    {g:'聪明伶俐', say:'That one is for children. Auntie is flattered, and a little confused.'},
-    {g:'红包拿来', say:'Cheeky. She laughs, and holds the red packet a little higher.'}]},
+    {g:'万事如意', ok:1, say:'She beams. May everything go your way too, she says.', re:"So sweet. Same to you."},
+    {g:'聪明伶俐', say:'That one is for children. Auntie is flattered, and a little confused.', re:"Wah, you think I'm still a kid."},
+    {g:'红包拿来', say:'Cheeky. She laughs, and holds the red packet a little higher.', re:"So cheeky. Greet me properly first."}]},
   {who:'midM', name:'Uncle', cn:'叔叔', py:'shū shu', opts:[
-    {g:'步步高升', ok:1, say:'He stands a little straighter. A step higher with every step.'},
-    {g:'快高长大', say:'Uncle looks down at his shoes, then back at you.'},
-    {g:'学业进步', say:'His last exam was thirty years ago. He passed.'}]},
+    {g:'步步高升', ok:1, say:'He stands a little straighter. A step higher with every step.', re:"Ha! I'll tell my boss you said that."},
+    {g:'快高长大', say:'Uncle looks down at his shoes, then back at you.', re:"I stopped growing forty years ago."},
+    {g:'学业进步', say:'His last exam was thirty years ago. He passed.', re:"No more exams for me, thank goodness."}]},
   {who:'peerF', name:'Your cousin', cn:'表姐', py:'biǎo jiě', opts:[
-    {g:'心想事成', ok:1, say:'She grins. May what you wish for come true as well.'},
-    {g:'福寿安康', say:'Long life and good health. She is twenty nine.'},
-    {g:'快高长大', say:'She stopped growing in secondary school. She lets it go.'}]},
+    {g:'心想事成', ok:1, say:'She grins. May what you wish for come true as well.', re:"Thanks! Yours too."},
+    {g:'福寿安康', say:'Long life and good health. She is twenty nine.', re:"Eh, I'm not that old."},
+    {g:'快高长大', say:'She stopped growing in secondary school. She lets it go.', re:"I'm older than you leh."}]},
   {who:'peerM', name:'Your big brother', cn:'哥哥', py:'gē ge', opts:[
-    {g:'恭喜发财', ok:1, say:'The classic. He says it straight back, louder.'},
-    {g:'聪明伶俐', say:'Bright and clever is for the little ones. He takes it as a compliment.'},
-    {g:'福寿安康', say:'He is thirty two. Long life can wait.'}]},
+    {g:'恭喜发财', ok:1, say:'The classic. He says it straight back, louder.', re:"恭喜发财! Huat ah!"},
+    {g:'聪明伶俐', say:'Bright and clever is for the little ones. He takes it as a compliment.', re:"Finally, someone noticed."},
+    {g:'福寿安康', say:'He is thirty two. Long life can wait.', re:"I'm thirty two, not eighty two."}]},
   {who:'kidF', name:'Your little niece', cn:'侄女', py:'zhí nǚ', opts:[
-    {g:'学业进步', ok:1, say:'She says thank you in her best voice. Her mum slips a red packet into your hand.'},
-    {g:'生意兴隆', say:'She is six. Her only business is colouring.'},
-    {g:'步步高升', say:'No office, no ladder. She stares at you.'}]},
+    {g:'学业进步', ok:1, say:'She says thank you in her best voice. Her mum slips a red packet into your hand.', re:"Thank you! I got a star for spelling."},
+    {g:'生意兴隆', say:'She is six. Her only business is colouring.', re:"I don't have a shop."},
+    {g:'步步高升', say:'No office, no ladder. She stares at you.', re:"I don't know what that means."}]},
   {who:'kidM', name:'Your little nephew', cn:'侄子', py:'zhí zi', opts:[
-    {g:'快高长大', ok:1, say:'He stands on tiptoe to show you he already has. His dad hands you a red packet.'},
-    {g:'龙马精神', say:'That one is for elders. He gallops off like a horse anyway.'},
-    {g:'早生贵子', say:'He is seven. The whole room goes quiet.'}]}
+    {g:'快高长大', ok:1, say:'He stands on tiptoe to show you he already has. His dad hands you a red packet.', re:"Look, I'm taller already!"},
+    {g:'龙马精神', say:'That one is for elders. He gallops off like a horse anyway.', re:"Neigh! I'm a horse!"},
+    {g:'早生贵子', say:'He is seven. The whole room goes quiet.', re:"I'm only seven."}]}
 ];
 const DOOR_RANKS = [{min:0, cn:'再练练', en:'One more round'}, {min:3, cn:'有礼貌', en:'Well Brought Up'}, {min:5, cn:'嘴巴甜', en:'Sweet Talker'}, {min:6, cn:'拜年高手', en:'Greeting Master'}];
 
