@@ -84,5 +84,5 @@
     window.lastLohei = cv;
     cv.toBlob(b => { if(b) share({title:'What to say at lo hei', text:'What to say at lo hei, for the Year of the Goat.', url:'', file:new File([b], 'mdm-ling-lo-hei-cheat-sheet.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .93);
   }
-  ROOMS.lohei = { open(){ if(!R().innerHTML) build(); at = 0; view('lh-main'); show(); }, close(){ try{ speechSynthesis.cancel(); }catch(e){} } };
+  ROOMS.lohei = { open(){ if(window.earn) earn('lohei'); if(!R().innerHTML) build(); at = 0; view('lh-main'); show(); }, close(){ try{ speechSynthesis.cancel(); }catch(e){} } };
 })();

@@ -164,5 +164,7 @@ const speak = t => { try{ const u = new SpeechSynthesisUtterance(t); u.lang = 'z
 const canSpeak = 'speechSynthesis' in window;
 
 /* a game was played. It earns the week's ticket only if it is that week's game (or the week allows any game). */
-function markPlayed(game){ store.set('played', (store.get('played', 0) || 0) + 1); if(WEEK_GAME === 'any' || WEEK_GAME === game){ store.set('played.' + GIVEAWAY.id, 1); return true; } return false; }
-const ticketLine = game => RN.state !== 'open' ? '' : store.get('played.' + GIVEAWAY.id, 0) ? 'Your chance for this week is earned.' : (WEEK_GAME === 'any' || WEEK_GAME === game) ? "One round earns a chance in this week's lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '.';
+/* the grand stretch (26 Jan to 9 Feb): each game or activity done once adds a chance */
+function earn(act){ if(RN.round.grand && RN.state === 'open' && !store.get('did.grand.' + act, 0)){ store.set('did.grand.' + act, 1); if(window.syncTickets) setTimeout(syncTickets, 60); } }
+function markPlayed(game){ earn(game); store.set('played', (store.get('played', 0) || 0) + 1); if(WEEK_GAME === 'any' || WEEK_GAME === game){ store.set('played.' + GIVEAWAY.id, 1); return true; } return false; }
+const ticketLine = game => RN.state !== 'open' ? '' : RN.round.grand ? (store.get('did.grand.' + game, 0) ? "This game's chance in the grand draw is earned." : 'One round earns a chance in the grand draw.') : store.get('played.' + GIVEAWAY.id, 0) ? 'Your chance for this week is earned.' : (WEEK_GAME === 'any' || WEEK_GAME === game) ? "One round earns a chance in this week's lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '.';

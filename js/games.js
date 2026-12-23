@@ -41,7 +41,7 @@
   /* ---------------- THE GAMES ROOM ---------------- */
   const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
   ROOMS.games = { open(){
-    const open = RN.state === 'open', lead = !open ? NUM[GAMES.length + 1] + ' games, here whenever you like.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is a chance in the lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
+    const open = RN.state === 'open', lead = !open ? NUM[GAMES.length + 1] + ' games, here whenever you like.' : RN.round.grand ? 'Every game here adds one chance in the grand draw.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is a chance in the lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
     const list = GAMES.slice().sort((x, y) => (y.id === WEEK_GAME) - (x.id === WEEK_GAME));
     R('games').innerHTML = roomBar('玩一玩', 'The Games Room') + '<div class="gm"><p class="gm-lead">' + lead + '</p><div class="gm-list">' +
       list.map(g => '<button class="gm-card' + (open && WEEK_GAME === g.id ? ' wk' : '') + '" data-go="' + g.id + '"><b>' + (g.cn.length === 4 ? g.cn.slice(0, 2) + '<br>' + g.cn.slice(2) : g.cn) + '</b><span><strong>' + g.en + '</strong>' + g.line + '</span>' + (open && WEEK_GAME === g.id ? '<em>This week\'s ticket</em>' : g.trial ? '<em class="try">Trying out</em>' : '') + '</button>').join('') +

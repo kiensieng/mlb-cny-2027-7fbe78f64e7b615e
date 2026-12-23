@@ -1087,3 +1087,6 @@ a.hear{text-decoration:none;display:inline-block}
 .menubtn{position:absolute;left:12px;bottom:6px;z-index:4;border:0;border-radius:999px;background:#FFF8E9;color:var(--navy);font:700 10.5px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:9px 13px 9px 30px;box-shadow:0 0 0 1.5px rgba(226,166,43,.85),0 6px 14px rgba(60,30,10,.2);cursor:pointer;background-image:linear-gradient(var(--red),var(--red)),linear-gradient(var(--red),var(--red)),linear-gradient(var(--red),var(--red));background-size:11px 2px;background-repeat:no-repeat;background-position:12px 11px,12px 15px,12px 19px;transition:opacity .4s}
 .stage:not(.ready) .menubtn,.intro.off~.menubtn,.stage.entering .menubtn,.stage.lift .menubtn{opacity:0;pointer-events:none}
 .sp-home[hidden]{display:none}.sp-pop .btn{display:inline-flex;margin:0 auto}
+
+.e-how.many li{padding:3px 0;font-size:13px}.e-how.many{margin:8px 0 10px}
+.ps-rel{margin:4px 0 10px}.ps-rel .apath{margin-bottom:8px}

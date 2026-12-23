@@ -91,7 +91,7 @@
   function flash(ok){ busy = true; const f = $('#pt-flash'), d = deck === 'seen'; f.className = 'pt-flash ' + (ok ? 'yes' : 'no'); f.querySelector('b').textContent = ok ? (d ? 'Guessed it' : 'Got it') : (d ? 'Passed' : 'Nobody got it'); void f.offsetWidth; f.classList.add('on');
     clearTimeout(ft); ft = setTimeout(() => { f.classList.remove('on'); busy = false; if(over) return; n++; card(); }, 750);
   }
-  function end(){ headOff(); over = true; cancelAnimationFrame(raf); piles[deck] = cards.slice(n + 1); view('pt-end'); fanfare();
+  function end(){ headOff(); over = true; cancelAnimationFrame(raf); piles[deck] = cards.slice(n + 1); view('pt-end'); fanfare(); if(window.earn) earn('shout');
     $('#pt-deckname').textContent = DECKS[deck].en; $('#pt-total').textContent = score;
     $('#pt-sum').textContent = score === 0 ? 'Sixty seconds, no cards. The room is still warming up.' : 'Sixty seconds, ' + score + (score === 1 ? ' card' : ' cards') + ' to the room.'; }
   function stop(){ headOff(); if(!over && cards.length) piles[deck] = cards.slice(n + 1); over = true; cancelAnimationFrame(raf); clearTimeout(ft); busy = false; const f = $('#pt-flash'); f && f.classList.remove('on'); }

@@ -2,7 +2,7 @@
    The entry goes to a Google Form; a script in the company Google account gives out numbers nobody else holds that week
    and writes them against this entry's one-time code in a sheet that holds no personal details; the site reads that sheet.
    The script is giveaway/Code.gs. This file is copied into each site by giveaway/connect.py, which also fills in GW. */
-const GW = {"form":"","ids":{},"desk":""};   /* GW-CONFIG */
+const GW = {"form":"https://docs.google.com/forms/d/e/1FAIpQLSd2DeFkJqami8KPFvyqk0NxjbgLeeyIgcN-D6IvqV4o4ZCjog/formResponse","ids":{"brand":"entry.1595976979","code":"entry.1188239772","round":"entry.1834830196","name":"entry.647658974","mobile":"entry.819594100","email":"entry.1662139907","chances":"entry.1906758153","follow":"entry.1333569605","news":"entry.1144053089","detail":"entry.285986805"},"desk":"16J2plsFNNUSw2Ec_F0QF7ohnZUp3JINrHdaQ57cpC0M"};   /* GW-CONFIG */
 (function(){
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function ask(code){ return new Promise(res => { const cb = 'gw' + Math.random().toString(36).slice(2), s = document.createElement('script'); let over = false;

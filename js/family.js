@@ -119,16 +119,24 @@
       im.onerror = () => { URL.revokeObjectURL(url); toast('That picture could not be opened. Try another.'); }; im.src = url; };
     inp.click(); }
   window.famPickPhoto = pickPhoto;
-  function personSheet(hi, mi){ const ho = fam.h[hi], root = mi < 0, m = root ? null : ho.m[mi], k = root ? null : keysOf(m.p); let ph = root ? fam.ph : m.ph;
-    const paint = () => { modal(`<div class="mhead"><h3>${root ? 'You' : esc(chainShort(k))}</h3><button class="link" id="ps-x">Close</button></div>
-      <div class="ps"><i id="ps-face" style="background-image:${face(ph, k, fam.s)}"></i><div><button type="button" class="btn sm" id="ps-cam">Take A Photo</button><button type="button" class="btn sm line" id="ps-up">Choose A Photo</button>${ph ? '<button type="button" class="link" id="ps-no">Remove photo</button>' : ''}</div></div>
+  function personSheet(hi, mi){ const ho = fam.h[hi], root = mi < 0, m = root ? null : ho.m[mi]; let ph = root ? fam.ph : m.ph, rel = null;   /* rel: the new chain while "change how they're related" is open */
+    const paint = () => { const k = root ? null : keysOf(rel || m.p), p = rel ? keysOf(rel) : null;
+      modal(`<div class="mhead"><h3>${root ? 'You' : k.length ? esc(chainShort(k)) : 'How are they related'}</h3><button class="link" id="ps-x">Close</button></div>
+      <div class="ps"><i id="ps-face" style="background-image:${face(ph, k && k.length ? k : null, fam.s)}"></i><div><button type="button" class="btn sm" id="ps-cam">Take A Photo</button><button type="button" class="btn sm line" id="ps-up">Choose A Photo</button>${ph ? '<button type="button" class="link" id="ps-no">Remove photo</button>' : ''}</div></div>
       <label class="fld"><span>${root ? 'Your name' : 'Their name'}</span><input id="ps-n" maxlength="24" placeholder="${root ? 'Mei Ling' : 'What the family calls them'}" value="${esc(root ? fam.me || '' : m.n || '')}" autocomplete="off"></label>
+      ${root ? '' : rel ? `<div class="ps-rel"><div class="astep"><b>›</b>How are they related to you</div>
+        <div class="apath"><span class="me">Me</span>${p.map((x,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? x.en : x.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${p.length ? tcell(lookup(p, fam.s).fwd) + '<button type="button" class="link" id="ps-undo">Undo</button>' : ''}</div>
+        <div class="akeys">${KEYS.map((x,i) => '<button type="button" class="' + x.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(x, p) ? ' disabled' : '') + '><b>' + x.cn + '</b><span>' + (x.sh || x.en) + '</span></button>').join('')}</div></div>`
+        : '<button type="button" class="link" id="ps-rel">Change how they\'re related</button>'}
       <p class="f-note">Photos stay on this phone. The link you send carries names only.</p>
-      <div class="mbtns"><button type="button" class="btn" id="ps-ok">Done</button></div>`);
-      const keepN = () => $('#ps-n').value.trim(); let nm = null;
-      const set = v => { nm = keepN(); ph = v; if(root){ fam.me = nm; } else m.n = nm; paint(); };
+      <div class="mbtns"><button type="button" class="btn" id="ps-ok"${rel && !rel.length ? ' disabled' : ''}>Done</button></div>`);
+      const keepN = () => $('#ps-n').value.trim();
+      const hold = () => { const v = keepN(); if(root) fam.me = v; else m.n = v; };
+      const set = v => { hold(); ph = v; paint(); };
       $('#ps-x').onclick = closeModal; $('#ps-cam').onclick = () => pickPhoto(true, set); $('#ps-up').onclick = () => pickPhoto(false, set); const no = $('#ps-no'); if(no) no.onclick = () => set('');
-      $('#ps-ok').onclick = () => { const v = keepN(); if(root){ fam.me = v; if(ph) fam.ph = ph; else delete fam.ph; } else { m.n = v; if(ph) m.ph = ph; else delete m.ph; } save(); closeModal(); draw(); chime(); }; };
+      const rb = $('#ps-rel'); if(rb) rb.onclick = () => { hold(); rel = []; paint(); };
+      if(rel){ $$('.ps-rel .akeys button').forEach(b => b.onclick = () => { hold(); rel.push(+b.dataset.k); clack(); paint(); }); const un = $('#ps-undo'); if(un) un.onclick = () => { hold(); rel.pop(); paint(); }; }
+      $('#ps-ok').onclick = () => { const v = keepN(); if(root){ fam.me = v; if(ph) fam.ph = ph; else delete fam.ph; } else { m.n = v; if(ph) m.ph = ph; else delete m.ph; if(rel && rel.length){ m.p = rel; delete m.x; delete m.y; } } save(); closeModal(); draw(); chime(); }; };
     paint(); }
 
   /* the family's own challenge: their real relatives, from the current seat */

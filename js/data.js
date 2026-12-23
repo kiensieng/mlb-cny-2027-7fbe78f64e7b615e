@@ -321,6 +321,10 @@ const DRAWS = [
   {id:'week-2', opens:'2027-01-05T12:00:00+08:00', closes:'2027-01-11T23:59:59+08:00', drawn:'2027-01-12T12:00:00+08:00', prize:{name:'Blossom Drawer Chest Red', img:'blossomred'}, game:'door'},
   {id:'week-3', opens:'2027-01-12T12:00:00+08:00', closes:'2027-01-18T23:59:59+08:00', drawn:'2027-01-19T12:00:00+08:00', prize:{name:'Elegance Reunion Turntable (Painted Garden)', img:'turntable'}, game:'packer'},
   {id:'week-4', opens:'2027-01-19T12:00:00+08:00', closes:'2027-01-25T23:59:59+08:00', drawn:'2027-01-26T12:00:00+08:00', prize:{name:'Cloud Nine Gift Box', img:'cloudnine'}, game:'any'},
+  /* THE GRAND DRAW. No weekly rounds after 25 January: from 26 January to 9 February every game and activity adds a chance (up to ten),
+     and every chance collected since week 1 counts. PRIZE AND DRAW DAY STILL TO COME FROM KIEN: put the prize name and a photo
+     (assets/gifts/<img>.jpg) here and remove tba; `drawn` is a placeholder for the day the number is shown. */
+  {id:'grand', grand:true, opens:'2027-01-26T12:00:00+08:00', closes:'2027-02-09T23:59:59+08:00', drawn:'2027-02-10T12:00:00+08:00', prize:{name:'The Grand Prize', img:'grand', tba:true}, game:'any'},
 ];
 
 /* Which round is it now. Times are Singapore time. `at` in the address (…?at=2027-01-09T13:00) or LIVE=false lets the schedule be tried before launch. */
@@ -342,24 +346,31 @@ const WEEK_GAME = RN.round.game || 'play';
 const NUMW = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const gameOf = id => GAMES.find(g => g.id === id);
 /* door 2 on the street is the games room, every week; its line names the week's ticket game */
-(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? NUMW[GAMES.length + 1] + ' games for the visiting days.' : WEEK_GAME === 'any' ? NUMW[GAMES.length + 1] + " games. Play any one for this week's ticket." : NUMW[GAMES.length + 1] + " games. This week's lucky draw game is " + gameOf(WEEK_GAME).en + '.'; })();
-/* THE GRAND DRAW, in the week of Chinese New Year. Every chance collected since week 1 counts in it.
-   OFF until the prize and the date are confirmed: fill in name, img (a file in assets/gifts, without .jpg) and drawn, and it appears on the site and in the terms. */
-const GRAND = {name:'', img:'', drawn:''};
-GRAND.on = !!(GRAND.name && GRAND.drawn); GRAND.drawnOn = GRAND.drawn ? new Intl.DateTimeFormat('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'Asia/Singapore'}).format(new Date(Date.parse(GRAND.drawn))).replace(',', '') : '';
+(() => { const IN0 = !!RN.round.grand, h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? NUMW[GAMES.length + 1] + ' games for the visiting days.' : IN0 ? NUMW[GAMES.length + 1] + ' games. Each one is a chance in the grand draw.' : WEEK_GAME === 'any' ? NUMW[GAMES.length + 1] + " games. Play any one for this week's chance in the lucky draw." : NUMW[GAMES.length + 1] + " games. This week's lucky draw game is " + gameOf(WEEK_GAME).en + '.'; })();
+const GDRAW = DRAWS.find(d => d.grand), IN_GRAND = !!RN.round.grand;
+const GRAND = {on:true, name:GDRAW.prize.name, tba:!!GDRAW.prize.tba, img:GDRAW.prize.img, closesOn:'Tuesday 9 February'};
+/* what earns chances. In a week: the game of the week (1) and a house list (2). In the grand stretch: every game and activity. */
+const WAYS = IN_GRAND ? GAMES.map(g => ({id:g.id, to:g.id, n:1, text:'Play ' + g.en + '.', cta:'Play'})).concat([
+    {id:'shout', to:'shout', n:1, text:'Play a round of Shout It Out with the family.', cta:'Play'},
+    {id:'photo', to:'photo', n:1, text:'Take a picture in the Family Photo booth.', cta:'Open'},
+    {id:'lohei', to:'lohei', n:1, text:'Open the Lo Hei guide.', cta:'Open'},
+    {id:'list', to:'family', n:2, text:'Make a house list with three people or more. That is 2 chances.', cta:'Make it'}])
+  : [{id:'game', to:WEEK_GAME === 'any' ? 'games' : WEEK_GAME, n:1, text:WEEK_GAME === 'any' ? 'Play any one of the games this week. That is 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is 1 chance.', cta:'Play'},
+     {id:'list', to:'family', n:2, text:'Make a house list with three people or more. That is 2 more chances, and it counts again every week.', cta:'Make it'}];
 const GIVEAWAY = {
   live: GIVEAWAY_LIVE,
   title: "A gift for your visiting list",
   prize: RN.round.prize,
   id: RN.round.id,
-  round: 'Week ' + (RN.i + 1) + ' of ' + RN.n,
+  round: IN_GRAND ? 'Grand draw' : 'Week ' + (RN.i + 1) + ' of ' + (RN.n - 1),
+  max: WAYS.reduce((n, w) => n + w.n, 0), ways: WAYS,
   announce: RN.drawnOn,   /* the day the winning number is shown, e.g. 'Friday 8 January'. Left empty until the draw day is set. */
   how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That is 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is 1 chance.', 'Make a house list with three people or more. That is 2 more chances, and it counts again every week.'],
   terms: ['Four weekly lucky draws. Each opens on a Tuesday at 12 noon and closes the following Monday at 11.59pm (Singapore time), from 29 December 2026 to 25 January 2027. Winning ticket numbers are shown on 5, 12, 19 and 26 January at 12 noon.',
     'One ticket number per person for the whole New Year, by mobile number and email. You get it the first time you put your name down, and it stays yours for every draw.',
     'Each week your ticket can earn up to three chances in that week\'s draw: one for playing the game of the week, two for a house list with three people or more. A ticket with three chances is in that draw three times. Chances for a week have to be earned in that week: a house list you have already made counts again, and the game of the week has to be played again.',
-    GRAND.on ? 'The grand draw' + (GRAND.drawnOn ? ', on ' + GRAND.drawnOn + ',' : '') + ' is for the ' + GRAND.name + '. Every chance a ticket has collected since week 1 counts in it, so a ticket that earned three chances in each of the four weeks is in the grand draw twelve times.' : '',
-    'One weekly prize per person. Once a ticket has won a weekly draw, it is left out of the later weekly draws.',
+    'The grand draw follows the four weeks. It closes on Tuesday 9 February 2027 at 11.59pm, and every chance a ticket has collected since week 1 counts in it. From 26 January to 9 February a ticket can earn up to ten more chances: one for each of the five games, one for a round of Shout It Out, one for a picture in the Family Photo booth, one for opening the Lo Hei guide, and two for a house list with three people or more. A new visitor can still get a ticket number in that time.',
+    'One weekly prize per person. Once a ticket has won a weekly draw, it is left out of the later weekly draws. A weekly winner can still win the grand prize.',
     'The winning ticket number is shown in a short draw film on Mdm Ling Bakery\'s social pages. No name is shown. We also contact the holder on the email or mobile number they entered with. Each entry needs a name, a Singapore mobile number and an email.',
     'The holder has 3 days to reply. After that the prize goes to a reserve ticket drawn at the same time.',
     'To win, you must be following @mdmlingbakery on Instagram or Mdm Ling Bakery on Facebook when the draw is made. We check before the gift is given.',

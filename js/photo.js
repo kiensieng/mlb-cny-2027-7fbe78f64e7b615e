@@ -287,7 +287,7 @@
     feed.className = 'ph-stage'; m.classList.remove('busy'); q('#ph-pstat').textContent = 'Printing'; q('#ph-after').classList.remove('on'); q('#ph-skip').hidden = false;
     q('#ph-keep').textContent = mode === 'half' ? 'Save My Half' : mode === 'one' ? 'Save The Photo' : 'Save The Strip'; 
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){ printed(); return; }
-    void feed.offsetWidth; feed.classList.add('feeding'); m.classList.add('busy');
+    void feed.offsetWidth; feed.classList.add('feeding'); m.classList.add('busy'); if(window.earn) earn('photo');
     if(!sfx('print', .55)) for(let k = 0; k < 14; k++) later(() => pip(150 + (k % 2) * 26), 120 + k * 240);
     later(() => { m.classList.remove('busy'); feed.classList.add('out'); sfx('drop', .7) || sfx('tile', .5) || pip(300); q('#ph-pstat').textContent = isStrip() ? 'Take your strip' : 'Take your photo'; }, 3600);
     later(() => pip(880), 4500);
