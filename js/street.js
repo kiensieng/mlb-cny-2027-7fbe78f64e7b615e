@@ -70,6 +70,26 @@ function openRoom(id, arg){
 function closeRoom(){ const was = !!$('.room.on'); $$('.room.on').forEach(r => { r.classList.remove('on'); const id = r.id.slice(5); if(ROOMS[id] && ROOMS[id].close) ROOMS[id].close(); }); setHash(''); paintChip(); navSync(); if(was) themeOn(.22); }
 /* go from anywhere to a door's content, used by links between rooms */
 const atHome = () => !$('.room.on') && !$('#sheet').classList.contains('up');
+/* THE WELCOME PAGE. Shown once the opening has played: the theme, a short story, and a card for every door.
+   A card goes straight to its door; "Explore The Street" closes the page and leaves the visitor to wander. The All Doors button brings it back. */
+function showWelcome(auto){
+  const w = $('#welcome'); if(!w) return;
+  if(auto && ($('.room.on') || $('#sheet').classList.contains('up') || $('#modal').classList.contains('open'))) return;     /* never over a room someone is already in */
+  const wk = WEEK_GAME === 'any' ? null : gameOf(WEEK_GAME);
+  w.innerHTML = `<div class="w-in">
+    <div class="w-top"><div class="brand">Mdm Ling Bakery · Chinese New Year 2027</div><i class="theme">A Spring of Prosperity</i><h2>拜年见面礼</h2><p class="w-en">The Visiting Guide</p></div>
+    <p class="w-story">Every New Year, the whole street opens its doors. The lanterns are up, the cookie tins are out, and somebody's grandmother is already at the gate. Then comes the part everyone forgets: what to call the uncle who has just walked in.</p>
+    <p class="w-story">So we built a little neighbourhood for the visiting days. Seven doors, and behind each one is something for the family: the right title for every relative, games for the living room, a photo booth, what to say at lo hei and what to bring.</p>
+    ${RN.state === 'over' ? '' : `<button class="w-draw" id="w-draw"><img src="assets/gifts/${GIVEAWAY.prize.img}.jpg" alt=""><span><small>${RN.state === 'soon' ? 'Weekly lucky draw · opens ' + RN.opensOn.replace(/, 12 noon$/, '') : GIVEAWAY.round + ' lucky draw'}</small><b>${esc(GIVEAWAY.prize.name)}</b><em>${wk ? 'Play ' + wk.en + ' this week for your ticket number.' : 'Play any game this week for your ticket number.'}</em></span></button>`}
+    <h3>Pick a door</h3>
+    <div class="w-doors">${HOUSES.map((h, i) => `<button class="w-door" data-w="${h.id}"><i style="background-image:url(${h.img});background-position:${h.door || '50% 78%'}"></i><span><small>Door ${i + 1} · ${h.cn}</small><b>${h.en}</b>${h.line}</span></button>`).join('')}</div>
+    </div><div class="w-foot"><button class="btn" id="w-walk">Explore The Street Myself</button></div>`;
+  w.hidden = false; requestAnimationFrame(() => w.classList.add('on')); w.firstElementChild.scrollTop = 0;
+  const shut = () => { w.classList.remove('on'); setTimeout(() => { w.hidden = true; }, 350); };
+  $('#w-walk').onclick = () => { audio(); pip(620); shut(); };
+  const d = $('#w-draw'); if(d) d.onclick = () => { audio(); shut(); openEntry({}); };
+  $$('.w-door').forEach(b => b.onclick = () => { audio(); shut(); const id = b.dataset.w, i = HOUSES.findIndex(h => h.id === id); if(i >= 0){ cur = -1; setHouse(i); $('#track').scrollLeft = i * $('#track').clientWidth; } setTimeout(() => goTo(id), 120); });
+}
 function goTo(id, arg){ audio(); if(id === 'call'){ closeRoom(); setHouse(0, true); if(!$('#sheet').classList.contains('up')){ busy = true; knockCall(); } return; }
   if($('#sheet').classList.contains('up')) leaveCall(); openRoom(id, arg); }
 /* The phone's Back button. One history step stands for "away from the street": Back closes a pop-up first, then the room,
@@ -99,7 +119,7 @@ document.addEventListener('click', e => { if(e.target.closest('[data-street]')){
 (function(){
   /* the stage never scrolls: a focused box or a jump to a heading must not drag it out of place */
   $('#stage').addEventListener('scroll', e => { if(e.target === $('#stage')){ e.target.scrollTop = 0; e.target.scrollLeft = 0; } });
-  buildStreet(); initGuide(); paintChip(); $('#drawchip').onclick = () => { audio(); openEntry({}); };
+  buildStreet(); initGuide(); paintChip(); $('#menubtn').onclick = () => { audio(); pip(620); showWelcome(); }; $('#drawchip').onclick = () => { audio(); openEntry({}); };
   setTimeout(lightRooms, 2500);
   $('#knock').onclick = () => { if(busy) return; busy = true; audio(); const h = HOUSES[cur]; h.id === 'call' ? knockCall() : knockRoom(h); };
   $('#home').onclick = () => { leaveCall(); pip(520); };
@@ -120,15 +140,15 @@ document.addEventListener('click', e => { if(e.target.closest('[data-street]')){
     else if(hash.startsWith('photo')) openRoom('photo', {finish: hash.includes('finish')});
     else openRoom(hash);
     return; }
-  if(still()){ st.classList.add('ready'); return; }
+  if(still()){ st.classList.add('ready'); showWelcome(1); return; }
   /* the opening: blossoms first, then the branches part to show the family at the door */
   st.classList.add('pre'); const ts = []; const at = (f, ms) => ts.push(setTimeout(f, ms));
   at(() => st.classList.add('hello-on'), 300);
   at(() => st.classList.remove('hello-on'), 2400);
   at(() => { st.classList.add('unveil'); st.classList.remove('pre'); }, 2800);
-  at(() => st.classList.add('ready'), 5300);
+  at(() => { st.classList.add('ready'); showWelcome(1); }, 5300);
   at(() => st.classList.remove('unveil'), 6200);
   /* a small nudge shows there is more street to the right */
   at(() => { if(cur === 0 && !$('#sheet').classList.contains('up') && !$('.room.on')){ const tr = $('#track'); tr.scrollTo({left: 84, behavior: 'smooth'}); setTimeout(() => { if(cur === 0) tr.scrollTo({left: 0, behavior: 'smooth'}); }, 650); } }, 7200);
-  st.addEventListener('pointerdown', () => { if(st.classList.contains('ready')) return; ts.forEach(clearTimeout); st.classList.remove('pre','hello-on','unveil'); st.classList.add('ready'); }, {once:true});
+  st.addEventListener('pointerdown', () => { if(st.classList.contains('ready')) return; ts.forEach(clearTimeout); st.classList.remove('pre','hello-on','unveil'); st.classList.add('ready'); showWelcome(1); }, {once:true});
 })();

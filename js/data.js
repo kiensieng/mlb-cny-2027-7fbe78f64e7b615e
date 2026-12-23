@@ -29,6 +29,7 @@ const HOUSES = [
   {id:'play',   alt:"Grandparents and a small boy in red stand outside a pink Peranakan shophouse; the boy points at the door", img:'assets/houses/pink.jpg',    room:'assets/rooms/play.jpg',   at:'50% 60%', cn:'玩一玩', en:'The Call Them Right Challenge', line:'Thirty seconds. Name the relative, collect red packets.', door:'50% 78%'},
   {id:'family', alt:"A young couple with a baby arrive at a mustard Peranakan shophouse; the father takes off his shoes beside the rows at the door", img:'assets/houses/mustard.jpg', room:'assets/rooms/family.jpg', at:'50% 33%', cn:'我的家', en:"Who's At The House", line:"One house, the people you'll meet, and what to call each of them.", door:'50% 78%'},
   {id:'photo',  alt:"A grandmother sits on a stool outside a lilac Peranakan shophouse with two teenagers beside her, as an uncle takes their photo", img:'assets/houses/lilac.jpg',   room:'assets/rooms/photo.jpg',  at:'50% 52%', cn:'全家福', en:'Family Photo', line:'A New Year frame for the whole family. Take it, save it, send it.', door:'50% 78%'},
+  {id:'lohei',  alt:"A family of five toss yusheng high with their chopsticks at a round red table outside a jade green Peranakan shophouse", img:'assets/houses/jade.jpg', cn:'捞鱼生', en:'Lo Hei', line:'What to say as each thing goes on the plate. Eleven lines, one cheat sheet.', door:'50% 60%'},
   {id:'guests', alt:"Three friends stand outside a blue Peranakan shophouse: a woman in a baju kurung holding two oranges, a man in a kurta with a box of cookies, and their friend in red welcoming them", img:'assets/houses/blue.jpg',    room:'assets/rooms/guests.jpg', at:'50% 66%', cn:'做客', en:'First Visit',        line:'New to a Chinese home at New Year. Start here.',      door:'50% 78%'},
   {id:'bring',  alt:"A father and two children carry gift boxes to a red Peranakan shophouse with gifts piled at its door", img:'assets/houses/red.jpg',     room:'assets/rooms/bring.jpg',  at:'50% 47%', cn:'见面礼', en:'What To Bring',      line:'A gift for every door, and a weekly draw for one of them.', door:'50% 78%'}
 ];
@@ -52,6 +53,42 @@ const SAY = {
     {cn:'学业进步', py:'xué yè jìn bù',      en:'Do well in your studies. Say it as the red packet changes hands.'},
     {cn:'快高长大', py:'kuài gāo zhǎng dà',  en:'Grow up tall and strong.'},
     {cn:'聪明伶俐', py:'cōng míng líng lì',  en:'Bright and clever.'}
+  ],
+  /* finer groups for the guide's What To Say tab. Each line says why it suits that person. */
+  grand: [
+    {cn:'身体健康', py:'shēn tǐ jiàn kāng',  en:'Good health. The wish grandparents like to hear most.'},
+    {cn:'福寿安康', py:'fú shòu ān kāng',    en:'Blessings, long life and good health. Made for the eldest in the house.'},
+    {cn:'长命百岁', py:'cháng mìng bǎi suì', en:'May you live to a hundred. Only ever said to the old.'},
+    {cn:'笑口常开', py:'xiào kǒu cháng kāi', en:'May you always have a reason to smile.'}
+  ],
+  parent: [
+    {cn:'身体健康', py:'shēn tǐ jiàn kāng',  en:'Good health. What a child wishes a parent first.'},
+    {cn:'平安喜乐', py:'píng ān xǐ lè',      en:'Peace and joy. A gentle wish for the people who raised you.'},
+    {cn:'笑口常开', py:'xiào kǒu cháng kāi', en:'May you always have a reason to smile.'},
+    {cn:'万事如意', py:'wàn shì rú yì',      en:'May everything go your way.'}
+  ],
+  uncle: [
+    {cn:'恭喜发财', py:'gōng xǐ fā cái',     en:'Wishing you prosperity. The classic for uncles and aunties, said as the red packet arrives.'},
+    {cn:'身体健康', py:'shēn tǐ jiàn kāng',  en:'Good health. Always right for someone older than you.'},
+    {cn:'财源广进', py:'cái yuán guǎng jìn', en:'May wealth flow in from every side. For the uncle or auntie who works hard.'},
+    {cn:'万事如意', py:'wàn shì rú yì',      en:'May everything go your way.'}
+  ],
+  partner: [
+    {cn:'平安喜乐', py:'píng ān xǐ lè',      en:'Peace and joy, for the year you will share.'},
+    {cn:'心想事成', py:'xīn xiǎng shì chéng', en:'May what you wish for come true.'},
+    {cn:'幸福美满', py:'xìng fú měi mǎn',    en:'Happiness, full and complete. A wish for a couple.'}
+  ],
+  sibling: [
+    {cn:'步步高升', py:'bù bù gāo shēng',    en:'A step higher with every step. For a brother, sister or cousin with a career.'},
+    {cn:'心想事成', py:'xīn xiǎng shì chéng', en:'May what you wish for come true.'},
+    {cn:'事业有成', py:'shì yè yǒu chéng',   en:'Success in your work. For someone your own age.'},
+    {cn:'恭喜发财', py:'gōng xǐ fā cái',     en:'Wishing you prosperity. The classic.'}
+  ],
+  child: [
+    {cn:'学业进步', py:'xué yè jìn bù',      en:'Do well in your studies. Say it as the red packet changes hands.'},
+    {cn:'快高长大', py:'kuài gāo zhǎng dà',  en:'Grow up tall and strong. For the little ones.'},
+    {cn:'聪明伶俐', py:'cōng míng líng lì',  en:'Bright and clever.'},
+    {cn:'步步高升', py:'bù bù gāo shēng',    en:'A step higher with every step. For a niece, nephew or grown child who is already working.'}
   ],
   goat: [
     {cn:'喜气洋洋', py:'xǐ qì yáng yáng',    en:'Full of joy. 洋 sounds like 羊, the goat, so it suits this year.', goat:1},
@@ -277,7 +314,7 @@ const WRONG_RANKS = [{min:0, cn:'再看看', en:'Look again'}, {min:3, cn:'有�
 
 /* THE GIVEAWAY: four weekly rounds, each Tuesday 12 noon to the next Monday 11.59pm, from 29 Dec 2026. The site moves to the next round by itself.
    To change a week's prize, edit its line in DRAWS. Prizes confirmed by Kien, 17 Dec 2026; names are the store's.
-   Entries cannot be recorded until the server exists: see submitEntry() in js/rooms.js. */
+   Entries go to the ticket desk: js/desk.js here, giveaway/Code.gs in the company Google account. */
 const GIVEAWAY_LIVE = false;     /* false = try-out: behaves as week 1, open. Set true at launch, with the server. */
 const DRAWS = [
   {id:'week-1', opens:'2026-12-29T12:00:00+08:00', closes:'2027-01-04T23:59:59+08:00', drawn:'2027-01-05T12:00:00+08:00', prize:{name:'The Dusk Bag', img:'dusk'}, game:'play'},
@@ -305,7 +342,11 @@ const WEEK_GAME = RN.round.game || 'play';
 const NUMW = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const gameOf = id => GAMES.find(g => g.id === id);
 /* door 2 on the street is the games room, every week; its line names the week's ticket game */
-(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? NUMW[GAMES.length + 1] + ' games for the visiting days.' : WEEK_GAME === 'any' ? NUMW[GAMES.length + 1] + " games. Play any one for this week's ticket." : NUMW[GAMES.length + 1] + " games. This week's ticket game is " + gameOf(WEEK_GAME).en + '.'; })();
+(() => { const h = HOUSES[1]; h.id = 'games'; h.cn = '玩一玩'; h.en = 'The Games Room'; h.line = RN.state !== 'open' ? NUMW[GAMES.length + 1] + ' games for the visiting days.' : WEEK_GAME === 'any' ? NUMW[GAMES.length + 1] + " games. Play any one for this week's ticket." : NUMW[GAMES.length + 1] + " games. This week's lucky draw game is " + gameOf(WEEK_GAME).en + '.'; })();
+/* THE GRAND DRAW, in the week of Chinese New Year. Every chance collected since week 1 counts in it.
+   OFF until the prize and the date are confirmed: fill in name, img (a file in assets/gifts, without .jpg) and drawn, and it appears on the site and in the terms. */
+const GRAND = {name:'', img:'', drawn:''};
+GRAND.on = !!(GRAND.name && GRAND.drawn); GRAND.drawnOn = GRAND.drawn ? new Intl.DateTimeFormat('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'Asia/Singapore'}).format(new Date(Date.parse(GRAND.drawn))).replace(',', '') : '';
 const GIVEAWAY = {
   live: GIVEAWAY_LIVE,
   title: "A gift for your visiting list",
@@ -313,6 +354,14 @@ const GIVEAWAY = {
   id: RN.round.id,
   round: 'Week ' + (RN.i + 1) + ' of ' + RN.n,
   announce: RN.drawnOn,   /* the day the winning number is shown, e.g. 'Friday 8 January'. Left empty until the draw day is set. */
-  how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That is one ticket.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is one ticket.', 'Make a house list with three people or more. That is two more tickets, and they count again every week.'],
-  terms: ['Four weekly draws. Each opens on a Tuesday at 12 noon and closes the following Monday at 11.59pm (Singapore time), from 29 December 2026 to 25 January 2027. Winning tickets are shown on 5, 12, 19 and 26 January at 12 noon.', 'Tickets are for that week only. Come back each week and put your name down again: a house list you have already made counts again, and the game of the week has to be played that week.', 'One prize per person across the campaign. Once a ticket has won, its holder is left out of the later draws.', 'Up to three tickets a week, each with its own number: one for playing the game of the week, two for a house list with three people or more. The winning ticket number is shown in a short draw film on Mdm Ling Bakery\'s social pages. No name is shown. We also contact the holder on the email or mobile number they entered with. Each entry needs a name, a Singapore mobile number and an email.', 'The holder has 3 days to reply. After that the prize goes to a reserve ticket drawn at the same time.', 'Open to Singapore residents only.', 'Prizes cannot be exchanged for cash.', 'Mdm Ling Bakery reserves the right to amend or interpret the giveaway and its terms.']
+  how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That is 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is 1 chance.', 'Make a house list with three people or more. That is 2 more chances, and it counts again every week.'],
+  terms: ['Four weekly lucky draws. Each opens on a Tuesday at 12 noon and closes the following Monday at 11.59pm (Singapore time), from 29 December 2026 to 25 January 2027. Winning ticket numbers are shown on 5, 12, 19 and 26 January at 12 noon.',
+    'One ticket number per person for the whole New Year, by mobile number and email. You get it the first time you put your name down, and it stays yours for every draw.',
+    'Each week your ticket can earn up to three chances in that week\'s draw: one for playing the game of the week, two for a house list with three people or more. A ticket with three chances is in that draw three times. Chances for a week have to be earned in that week: a house list you have already made counts again, and the game of the week has to be played again.',
+    GRAND.on ? 'The grand draw' + (GRAND.drawnOn ? ', on ' + GRAND.drawnOn + ',' : '') + ' is for the ' + GRAND.name + '. Every chance a ticket has collected since week 1 counts in it, so a ticket that earned three chances in each of the four weeks is in the grand draw twelve times.' : '',
+    'One weekly prize per person. Once a ticket has won a weekly draw, it is left out of the later weekly draws.',
+    'The winning ticket number is shown in a short draw film on Mdm Ling Bakery\'s social pages. No name is shown. We also contact the holder on the email or mobile number they entered with. Each entry needs a name, a Singapore mobile number and an email.',
+    'The holder has 3 days to reply. After that the prize goes to a reserve ticket drawn at the same time.',
+    'To win, you must be following @mdmlingbakery on Instagram or Mdm Ling Bakery on Facebook when the draw is made. We check before the gift is given.',
+    'Open to Singapore residents only.', 'Prizes cannot be exchanged for cash.', 'Mdm Ling Bakery reserves the right to amend or interpret the giveaway and its terms.'].filter(Boolean)
 };

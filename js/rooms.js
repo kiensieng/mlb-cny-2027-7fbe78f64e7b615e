@@ -29,77 +29,89 @@
   }};
 
   /* ---------- the giveaway ----------
-     Entries cannot leave this phone until there is a server. submitEntry() is the one place to connect it:
-     replace the body with a POST to the server and keep the returned promise. */
+     One ticket number per person for the whole season (the ticket desk matches people by mobile or email). What grows is the number of
+     chances that ticket has: each week, 1 for the game of the week and 2 for a house list of three or more. The weekly draw uses that week's
+     chances; the grand draw uses every chance collected since week 1.
+     Entries go to the ticket desk (js/desk.js). Before launch (GIVEAWAY.live false) they are sent as round 'test': recorded, never drawn. */
   window.submitEntry = function(entry){
-    const all = store.get('entries', []); all.push(entry); store.set('entries', all);
-    return Promise.resolve({ok:true, saved:'local'});
+    return deskSend({brand:'mlb', round:GIVEAWAY.live ? entry.round : 'test', name:entry.name, mobile:entry.mobile, email:entry.email, chances:entry.chances, follow:'yes', news:'', detail:entry.detail || '', have:(store.get('ticket', null) || {}).no});
   };
+  const WHY = {closed:"This week's list has just closed.", full:'Every ticket for this New Year has been given out.', bad:'Check your name, mobile and email, then try again.'}, WHY_ELSE = "We couldn't reach the ticket desk. Check your connection and try again.";
   /* What has been earned this week. A house list counts once one house has three people or more. */
   const earnedNow = () => { const played = !!store.get('played.' + GIVEAWAY.id, 0), most = ROOMS.family.most(), doors = most >= 3 ? 3 : 0; return {played, doors, most, chances:(played ? 1 : 0) + (doors >= 3 ? 2 : 0)}; };
-  const newTicket = have => { let n; do{ n = String(1000 + Math.floor(Math.random() * 9000)); }while(have.includes(n)); return n; };
   const dayOf = s => new Intl.DateTimeFormat('en-GB', {weekday:'long', day:'numeric', month:'long', timeZone:'Asia/Singapore'}).format(new Date(Date.parse(s))).replace(',', '');
-  /* Tickets follow what has been earned. Called after a game and whenever the street changes, so nobody has to
-     come back to the form to collect a ticket they earned after entering. */
+  const myTicket = () => store.get('ticket', null);                                   /* {no, name}, once they have put their name down */
+  const weekOf = id => store.get('entered.' + id, null);                               /* {name, chances} for a week they are in */
+  const allChances = () => DRAWS.reduce((n, d) => n + ((weekOf(d.id) || {}).chances || 0), 0);
+  const ch = n => n + (n === 1 ? ' chance' : ' chances');
+  window.drawState = () => ({ticket:myTicket(), week:weekOf(GIVEAWAY.id), total:allChances()});
+  /* Chances follow what has been earned. Called after a game and whenever the house list changes. Once someone holds a ticket, a new
+     week needs no form: playing is enough, and the chance is added to the same number. */
+  let topping = false, tried = '';
   window.syncTickets = function(quiet){
-    const done = store.get('entered.' + GIVEAWAY.id, null); if(!done || RN.state !== 'open') return 0;
-    const e = earnedNow(), tk = done.tickets || [], before = tk.length;
-    while(tk.length < e.chances) tk.push(newTicket(tk));
-    const added = tk.length - before;
-    if(added){ crackers(); done.tickets = tk; store.set('entered.' + GIVEAWAY.id, done); submitEntry({round:GIVEAWAY.id, name:done.name, topup:true, tickets:tk, at:new Date().toISOString()});
-      if(!quiet) toast(added === 1 ? 'One more ticket is in this week\'s draw.' : 'Two more tickets are in this week\'s draw.'); }
-    paintChip(); return added;
+    const tk = myTicket(), me = store.get('me', null); if(!tk || RN.state !== 'open' || !me || !me.email) return 0;
+    const e = earnedNow(), wk = weekOf(GIVEAWAY.id), before = wk ? wk.chances || 0 : 0, need = e.chances - before, key = GIVEAWAY.id + ':' + e.chances;
+    if(need <= 0 || topping || tried === key){ paintChip(); return 0; }
+    topping = true; tried = key;     /* the desk is asked once for each new total, so nothing can loop */
+    submitEntry({round:GIVEAWAY.id, name:tk.name, mobile:me.mobile, email:me.email, chances:e.chances, detail:[e.played ? 'game' : '', e.doors >= 3 ? 'house list' : ''].filter(Boolean).join(' + ')}).then(r => {
+      topping = false; if(!r.ok || !r.ticket) return; const now = Math.max(before, Math.min(e.chances, r.chances || e.chances)); if(now <= before) return;
+      crackers(); store.set('ticket', {no:r.ticket, name:tk.name}); store.set('entered.' + GIVEAWAY.id, {name:tk.name, chances:now});
+      if(!quiet) toast(before ? ch(now - before).replace(/^(\d+)/, '$1 more') + ' on ticket ' + r.ticket + ' this week.' : 'Ticket ' + r.ticket + ' is in this week\'s draw, with ' + ch(now) + '.');
+      paintChip(); if($('#e-x')) openEntry({}); });
+    paintChip(); return need;
   };
   /* The draw button on the street: says where the visitor stands this week, and opens the draw. */
   window.paintChip = function(){
     const c = $('#drawchip'); if(!c) return;
-    const done = store.get('entered.' + GIVEAWAY.id, null), any = DRAWS.some(d => store.get('entered.' + d.id, null)), e = earnedNow(), n = done ? (done.tickets || []).length : 0;
+    const tk = myTicket(), wk = weekOf(GIVEAWAY.id), e = earnedNow(), n = wk ? wk.chances || 0 : 0;
     let k = '', v = '';
-    if(RN.state === 'soon'){ k = 'Weekly draw'; v = 'Opens ' + RN.opensOn.replace(/, 12 noon$/, ''); }
-    else if(RN.state === 'over'){ if(!any){ c.hidden = true; return; } k = 'The draws have ended'; v = 'See my tickets'; }
-    else if(done){ k = RN.state === 'shut' ? 'Winner shown ' + RN.drawnOn.replace(/, 12 noon$/, '') : 'You\'re in this week'; v = n + (n === 1 ? ' ticket' : ' tickets'); }
+    if(RN.state === 'soon'){ k = 'Weekly lucky draw'; v = 'Opens ' + RN.opensOn.replace(/, 12 noon$/, ''); }
+    else if(RN.state === 'over'){ if(!tk){ c.hidden = true; return; } k = 'The weekly draws have ended'; v = 'Ticket ' + tk.no + ' · ' + ch(allChances()); }
+    else if(tk && RN.state === 'shut'){ k = 'Winner shown ' + RN.drawnOn.replace(/, 12 noon$/, ''); v = 'Ticket ' + tk.no + ' · ' + ch(n); }
+    else if(tk){ k = n ? 'You\'re in this week' : 'Play to join this week\'s draw'; v = 'Ticket ' + tk.no + ' · ' + ch(n); }
     else if(RN.state === 'shut'){ k = 'This week\'s list is closed'; v = 'Next draw ' + RN.drawnOn.replace(/, 12 noon$/, ''); }
-    else if(e.chances){ k = e.chances + (e.chances === 1 ? ' ticket waiting' : ' tickets waiting'); v = 'Put my name down'; }
-    else { k = GIVEAWAY.round + ' draw'; v = GIVEAWAY.prize.name; }
-    c.hidden = false; c.innerHTML = '<i></i><span><small>' + esc(k) + '</small><b>' + esc(v) + '</b></span><em></em>';
-    c.classList.toggle('in', !!done); c.classList.toggle('wait', !done && RN.state === 'open' && e.chances > 0);
+    else if(e.chances){ k = ch(e.chances) + ' waiting'; v = 'Get my ticket number'; }
+    else { k = GIVEAWAY.round + ' lucky draw'; v = 'Win ' + (/^the /i.test(GIVEAWAY.prize.name) ? GIVEAWAY.prize.name : 'the ' + GIVEAWAY.prize.name); }
+    c.hidden = false; c.innerHTML = '<img src="assets/gifts/' + GIVEAWAY.prize.img + '.jpg" alt=""><span><small>' + esc(k) + '</small><b>' + esc(v) + '</b></span><em></em>';
+    c.classList.toggle('in', !!(tk && n)); c.classList.toggle('wait', RN.state === 'open' && e.chances > n);
   };
 
   window.openEntry = function(ctx){
     syncTickets(true);
-    const e = earnedNow(), played = e.played, doors = e.doors, chances = e.chances, done = store.get('entered.' + GIVEAWAY.id, null), me = store.get('me', null), open = RN.state === 'open';
+    const e = earnedNow(), played = e.played, doors = e.doors, chances = e.chances, tk = myTicket(), wk = weekOf(GIVEAWAY.id), mine = wk ? wk.chances || 0 : 0, total = allChances(), me = store.get('me', null), open = RN.state === 'open';
     let h = `<div class="mhead"><h3>${GIVEAWAY.title}</h3><button class="link" id="e-x">Close</button></div>
       <div class="e-prize"><img src="assets/gifts/${GIVEAWAY.prize.img}.jpg" alt=""><p><small>${GIVEAWAY.round}</small><b>${esc(GIVEAWAY.prize.name)}</b></p></div>`;
-    const how = `<ul class="e-how"><li class="${played ? 'ok' : ''}"><i></i>${GIVEAWAY.how[0]}</li><li class="${doors >= 3 ? 'ok' : ''}"><i></i>${GIVEAWAY.how[1]}${e.most && e.most < 3 ? ' Your list has ' + e.most + ' so far.' : ''}</li></ul>`;
-    const more = () => (open && !played ? '<button class="btn" id="e-play">' + (chances || done ? 'Play For One More Ticket' : "Play This Week's Game") + '</button>' : '') + (open && doors < 3 ? '<button class="btn line" data-go="family" id="e-fam">' + (chances || done ? 'Make A House List For Two More' : 'Make A House List') + '</button>' : '');
-    if(done){
-      const tk = done.tickets || [];
-      h += `<div class="e-in${ctx && ctx.fresh ? ' fresh' : ''}"><div class="hb sm open"><div class="hb-card"><b>${tk.length}</b><span>${tk.length === 1 ? 'ticket' : 'tickets'}</span></div><div class="hb-front"><i class="hb-seal">福</i></div><div class="hb-flap"><i></i></div></div><p><b>You're in, ${esc(done.name)}.</b>${!open ? 'This week\'s list is closed. Your tickets are in.' : played && doors >= 3 ? (RN.isLast ? 'All three tickets are in. This is our last door of the season.' : 'All three tickets are in. A new gift and a new week follow this one.') : 'There are more tickets to collect this week.'}</p></div>
-        <div class="e-tix"><small>${tk.length === 1 ? 'Your ticket number' : 'Your ticket numbers'}</small><div>${tk.map(n => '<b>' + n + '</b>').join('')}</div><p>Keep ${tk.length === 1 ? 'this number' : 'these numbers'}. If ${tk.length === 1 ? 'it is' : 'one is'} on the doors in our draw film on ${GIVEAWAY.announce}, the gift is yours. We show the number only, never a name.${RN.isLast ? '' : ' They stay on this page after the week ends.'}</p></div>` + how + more();
+    /* each way to earn is a button to the place it is earned */
+    const gameTo = WEEK_GAME === 'any' ? 'games' : WEEK_GAME;
+    const how = `<ul class="e-how"><li class="${played ? 'ok' : ''}"><i></i><button type="button" class="e-go" data-to="${gameTo}"${open ? '' : ' disabled'}><span>${GIVEAWAY.how[0]}</span>${open && !played ? '<em>Play</em>' : ''}</button></li><li class="${doors >= 3 ? 'ok' : ''}"><i></i><button type="button" class="e-go" data-to="family"${open ? '' : ' disabled'}><span>${GIVEAWAY.how[1]}${e.most && e.most < 3 ? ' Your list has ' + e.most + ' so far.' : ''}</span>${open && doors < 3 ? '<em>Make it</em>' : ''}</button></li></ul>`;
+    const grand = GRAND.on ? `<div class="e-grand"><small>Grand draw${GRAND.drawnOn ? ' · ' + GRAND.drawnOn : ''}</small><b>${esc(GRAND.name)}</b><p>Every chance you collect from week 1 counts again here.${tk ? ' Yours so far: <strong>' + total + '</strong>.' : ''}</p></div>` : '';
+    if(tk){
+      h += `<div class="e-tk${ctx && ctx.fresh ? ' fresh' : ''}"><small>Your ticket number, for every draw this New Year</small><div class="e-no">${tk.no.split('').map(d => '<b>' + d + '</b>').join('')}</div>
+        <div class="e-ch"><div><b>${mine}</b><span>${mine === 1 ? 'chance' : 'chances'} this week<i>of 3</i></span></div><div><b>${total}</b><span>collected since week 1</span></div></div>
+        <p>${!open && RN.state === 'shut' ? 'This week\'s list is closed. ' : ''}Keep this number, ${esc(tk.name)}. If it is on the doors in our draw film on ${GIVEAWAY.announce}, the gift is yours. We show the number only, never a name. More chances mean your number is in the draw more times.</p></div>` + grand + how;
+      if(open && mine >= 3) h += '<p class="e-lead">All three chances are in this week. ' + (RN.isLast ? 'This is our last door of the season.' : 'A new gift and three new chances follow next week, on the same number.') + '</p>';
     }
     else if(RN.state === 'soon') h += how + '<p class="e-shut">We start knocking on ' + RN.opensOn + '. Come back then to put your name down.</p>';
     else if(RN.state === 'shut') h += '<p class="e-shut">This week\'s list is closed. We knock on the winning door on ' + RN.drawnOn + (RN.isLast ? '.' : ', and a new week opens then.') + '</p>';
     else if(RN.state === 'over') h += '<p class="e-shut">We\'ve knocked on all four doors. Thank you for visiting with us this New Year.</p>';
-    else if(!chances) h += how + '<p class="e-lead">Either one gets your name on the list. Do both for three tickets.</p>' + more();
-    else h += how + `<form id="e-form" novalidate>
+    else if(!chances) h += grand + how + '<p class="e-lead">Either one gets you a ticket number. Do both and your number goes into this week\'s draw three times.</p>';
+    else h += grand + how + `<form id="e-form" novalidate>
         <label class="fld"><span>Your name</span><input name="name" maxlength="40" autocomplete="name" value="${me ? esc(me.name) : ''}" required></label>
         <label class="fld"><span>Mobile number</span><input name="mobile" type="tel" maxlength="16" autocomplete="tel" inputmode="tel" value="${me ? esc(me.mobile || '') : ''}" required></label>
         <label class="fld"><span>Email, so we know where to find you</span><input name="email" type="email" maxlength="60" autocomplete="email" inputmode="email" value="${me ? esc(me.email || '') : ''}" required></label>
+        <label class="tick"><input type="checkbox" name="follow" required><span>I follow Mdm Ling Bakery on <a href="https://www.instagram.com/mdmlingbakery/" target="_blank" rel="noopener">Instagram</a> or <a href="https://www.facebook.com/mdmlingbakery" target="_blank" rel="noopener">Facebook</a>.</span></label>
         <label class="tick"><input type="checkbox" name="ok" required><span>I live in Singapore and agree to the terms below. Mdm Ling Bakery may contact me about this giveaway.</span></label>
         <p class="e-err" id="e-err" hidden></p>
-        <button class="btn" type="submit">Put Me In With ${chances} ${chances === 1 ? 'Ticket' : 'Tickets'}</button></form>` + (chances < 3 ? '<p class="e-lead after">' + (3 - chances === 1 ? 'One more ticket can still be collected after this. It is added to your name by itself.' : 'Two more tickets can still be collected after this. They are added to your name by themselves.') + '</p>' : '');
-    /* tickets from the weeks before stay here, because the winning number is shown just as the next week opens */
-    const past = DRAWS.filter(d => d.id !== GIVEAWAY.id && store.get('entered.' + d.id, null)).map(d => { const en = store.get('entered.' + d.id, null), n = DRAWS.indexOf(d) + 1, shown = Date.parse(d.drawn) <= RN.now;
-      return '<li><small>Week ' + n + ' · ' + esc(d.prize.name) + '</small><div>' + (en.tickets || []).map(x => '<b>' + x + '</b>').join('') + '</div><p>' + (shown ? 'The winning number was shown in our draw film on ' + dayOf(d.drawn) + '. If it matches, look for our email.' : 'The winning number is shown on ' + dayOf(d.drawn) + ', 12 noon.') + '</p></li>'; }).join('');
-    if(past) h += '<div class="e-past"><h4>Your earlier tickets</h4><ul>' + past + '</ul></div>';
-    h += `<ul class="e-terms">${GIVEAWAY.terms.map(t => '<li>' + t + '</li>').join('')}</ul>` + (GIVEAWAY.live ? '' : '<p class="e-test">Test mode: entries stay on this phone until the giveaway goes live.</p>');
+        <button class="btn" type="submit">Get My Ticket Number</button></form><p class="e-lead after">You only do this once. One number is yours for every draw this New Year, and it starts with ${ch(chances)} this week.</p>`;
+    h += `<ul class="e-terms">${GIVEAWAY.terms.map(t => '<li>' + t + '</li>').join('')}</ul>` + (GIVEAWAY.live ? '' : '<p class="e-test">' + (deskReady() ? 'Try-out: this is a test ticket. It is not in any draw.' : 'Test mode: entries stay on this phone until the giveaway goes live.') + '</p>');
     modalSheet(h); $('#e-x').onclick = closeModal;
-    const pl = $('#e-play'); if(pl) pl.onclick = () => { closeModal(); goTo(WEEK_GAME === 'any' ? 'games' : WEEK_GAME); };
-    const fm = $('#e-fam'); if(fm) fm.addEventListener('click', closeModal);
+    $$('.e-go').forEach(b => b.onclick = () => { closeModal(); goTo(b.dataset.to); });
     const f = $('#e-form'); if(f) f.onsubmit = ev => { ev.preventDefault(); const d = new FormData(f), name = (d.get('name') || '').trim(), email = (d.get('email') || '').trim(), mobile = (d.get('mobile') || '').replace(/[\s-]/g, '').replace(/^\+?65(?=\d{8}$)/, ''), err = $('#e-err');
-      const bad = !name ? 'Add your name.' : !/^[89]\d{7}$/.test(mobile) ? 'Add your Singapore mobile number, eight digits.' : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Add an email we can write to you on.' : !d.get('ok') ? 'Tick the box to confirm you live in Singapore and agree to the terms.' : '';
+      const bad = !name ? 'Add your name.' : !/^[89]\d{7}$/.test(mobile) ? 'Add your Singapore mobile number, eight digits.' : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Add an email we can write to you on.' : !d.get('follow') ? 'Tick the box to confirm you follow us on Instagram or Facebook.' : !d.get('ok') ? 'Tick the box to confirm you live in Singapore and agree to the terms.' : '';
       if(bad){ err.textContent = bad; err.hidden = false; const ms = $('#modal .msheet'); ms.scrollTop += err.getBoundingClientRect().bottom - ms.getBoundingClientRect().bottom + 90; buzz(); return; }
-      const tickets = []; while(tickets.length < chances) tickets.push(newTicket(tickets));
-      submitEntry({round:GIVEAWAY.id, name, mobile, email, tickets, played, doors, packets:store.get('best', 0), at:new Date().toISOString()}).then(() => { crackers(); store.set('entered.' + GIVEAWAY.id, {name, tickets}); store.set('me', {name, mobile, email}); rustle(); setTimeout(fanfare, 350); paintChip(); openEntry(Object.assign({}, ctx, {fresh:1})); }); };
+      const btn = f.querySelector('button[type=submit]'), label = btn.textContent; if(btn.disabled) return; btn.disabled = true; btn.textContent = 'Getting Your Number'; err.hidden = true;
+      submitEntry({round:GIVEAWAY.id, name, mobile, email, chances, detail:[played ? 'game' : '', doors >= 3 ? 'house list' : ''].filter(Boolean).join(' + ')}).then(r => {
+        if(!r || !r.ok || !r.ticket){ btn.disabled = false; btn.textContent = label; err.textContent = WHY[r && r.why] || WHY_ELSE; err.hidden = false; buzz(); return; }
+        tried = GIVEAWAY.id + ':' + chances; crackers(); store.set('ticket', {no:r.ticket, name}); store.set('entered.' + GIVEAWAY.id, {name, chances:Math.max(1, Math.min(chances, r.chances || chances))}); store.set('me', {name, mobile, email}); rustle(); setTimeout(fanfare, 350); paintChip(); openEntry(Object.assign({}, ctx, {fresh:1})); }); };
   };
 })();

@@ -100,8 +100,10 @@
       else if(m === 'half'){ if(ph) cover(g, ph, r.x, r.y, r.w / 2, r.h); else waiting(g, r.x, r.y, r.w / 2, r.h, 'Your half'); waiting(g, r.x + r.w / 2, r.y, r.w / 2, r.h, 'Their half'); seam(g, r); }
       else { if(ph) cover(g, ph, r.x + r.w / 2, r.y, r.w / 2, r.h); seam(g, r); }
     }
-    if(m === 'half' && !o.demo) plate(g, L.plate, caption(), 'HALF DONE · TAP FINISH A STRIP IN FAMILY PHOTO');
-    else plate(g, L.plate, o.demo ? 'The Lim Family' : caption());
+    /* on the goat paper the photos hide most of the goats, so one stands beside the name plate */
+    let PL = L.plate; if(m !== 'finish' && paper().id === 'goat'){ const gw = PL.h * 1.25, goat = await load('assets/booth/st-goat.webp'); PL = {x:PL.x + gw * .8, y:PL.y, w:PL.w - gw * .8, h:PL.h}; if(goat){ const gh = gw * goat.naturalHeight / goat.naturalWidth; g.drawImage(goat, L.plate.x - 14, PL.y + PL.h - gh + 8, gw, gh); } }
+    if(m === 'half' && !o.demo) plate(g, PL, caption(), 'HALF DONE · TAP FINISH A STRIP IN FAMILY PHOTO');
+    else plate(g, PL, o.demo ? 'The Lim Family' : caption());
     if(o.stickers) await stickersOn(g, L.W, L.H);
   }
   /* is this picture a half strip, and which shape? The shape comes from its proportions; a half strip also still has its four plain "Their half" panels. */
@@ -117,7 +119,8 @@
     if(photo) cover(g, photo, x - 4, y - 4, w + 8, h + 8);
     else if(o.hint){ g.fillStyle = 'rgba(22,50,74,.45)'; g.textAlign = 'center'; g.font = '600 44px Inter, system-ui, sans-serif'; g.fillText(o.hint, x + w / 2, y + h * .5); }
     if(art) g.drawImage(art, 0, 0, W, H);
-    const ph = 112, gap = H - f.win[3] * H; plate(g, {x:(W - 640) / 2, y:Math.min(H - ph - 16, Math.max(f.win[3] * H - ph * .3, f.win[3] * H + (gap - ph) / 2)), w:640, h:ph}, text);
+    /* the name plate sits inside the frame's bottom border: never taller than the border, and narrow enough to leave the corner drawings (the goats, the orange trees) in view */
+    const gap = H - f.win[3] * H, ph = Math.max(70, Math.min(112, gap - 24)), pw = ph * 5; plate(g, {x:(W - pw) / 2, y:f.win[3] * H + (gap - ph) / 2, w:pw, h:ph}, text);
     if(o.stickers) await stickersOn(g, W, H);
   }
   const still_ = (src, sw, sh, mirror) => { const k = Math.min(1, 2200 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const g = c.getContext('2d'); if(mirror){ g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0, c.width, c.height); return c; };
@@ -232,7 +235,7 @@
     q('#ph-save').onclick = print; q('#ph-how').onclick = () => { q('#ph-howto').hidden = false; }; q('#ph-howok').onclick = () => { q('#ph-howto').hidden = true; }; q('#ph-howto').onclick = e => { if(e.target.id === 'ph-howto') q('#ph-howto').hidden = true; };
     q('#ph-keep').onclick = () => { const c = window.lastBooth; if(!c) return; const half = mode === 'half';
       c.toBlob(b => { if(b) share({title:'Family photo', text: half ? INVITE : SENT, url: half ? inviteURL() : boothURL(), file:new File([b], half ? 'mdm-ling-half-strip.jpg' : mode === 'one' ? 'mdm-ling-family-photo.jpg' : 'mdm-ling-photo-strip.jpg', {type:'image/jpeg'})}); }, 'image/jpeg', .95); };
-    q('#ph-invite').onclick = async () => { const half = mode === 'half', t = half ? INVITE + ' ' + inviteURL() : SENT + ' ' + boothURL(); if(!half){ try{ await navigator.clipboard.writeText(t); toast('Link copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } return; } try{ await navigator.clipboard.writeText(t); toast('Invite copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } };
+    q('#ph-invite').onclick = async () => { const half = mode === 'half', t = half ? INVITE + ' ' + inviteURL() : SENT + ' ' + boothURL(); if(!half){ try{ await navigator.clipboard.writeText(t); toast('Link copied. Send it together with the picture you saved.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } return; } try{ await navigator.clipboard.writeText(t); toast('Invite copied. Paste it in the chat with the picture.'); }catch(e){ window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); } };
     stickerTouch(); addEventListener('resize', fit);
   }
   async function start(){ stopCam(); if(mode === 'finish' && !base) mode = 'half'; view('ph-start'); setMode(mode); await prep(); redraw(); }
@@ -279,10 +282,10 @@
   async function print(){
     ticks.forEach(clearTimeout); ticks = []; sel = -1; layer();
     const full = document.createElement('canvas'); if(isStrip()) await paintStrip(full, {stickers:1, scale:2}); else await paintOne(full, lookOf(shots[0]), caption(), {stickers:1, scale:1.5}); window.lastBooth = full;
-    view('ph-printing'); q('#ph-halfnote2').hidden = mode !== 'half'; q('#ph-invite').hidden = false; q('#ph-invite').textContent = mode === 'half' ? 'Copy The Invite' : 'Copy The Link'; q('#ph-invite').classList.toggle('mini', mode !== 'half'); q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
+    view('ph-printing'); q('#ph-halfnote2').hidden = false; q('#ph-halfnote2').textContent = mode === 'half' ? 'Send this picture and the invite to your family. They open the link and add their half.' : 'Sending it to family? Copy the link and send it together with the picture you saved, so they can take theirs.'; q('#ph-invite').hidden = false; q('#ph-invite').textContent = mode === 'half' ? 'Copy The Invite' : 'Copy The Link'; q('#ph-invite').classList.toggle('mini', mode !== 'half'); q('.ph-chute').style.bottom = (q('#ph-after').offsetHeight + 26) + 'px'; setAR(); fit();
     const c = q('#ph-printc'), feed = q('#ph-feed'), m = q('.ph-booth'); c.width = full.width; c.height = full.height; c.getContext('2d').drawImage(full, 0, 0);
     feed.className = 'ph-stage'; m.classList.remove('busy'); q('#ph-pstat').textContent = 'Printing'; q('#ph-after').classList.remove('on'); q('#ph-skip').hidden = false;
-    q('#ph-keep').textContent = mode === 'half' ? 'Save My Half' : mode === 'one' ? 'Save The Photo' : 'Save The Strip'; q('#ph-halfnote2').hidden = mode !== 'half';
+    q('#ph-keep').textContent = mode === 'half' ? 'Save My Half' : mode === 'one' ? 'Save The Photo' : 'Save The Strip'; 
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){ printed(); return; }
     void feed.offsetWidth; feed.classList.add('feeding'); m.classList.add('busy');
     if(!sfx('print', .55)) for(let k = 0; k < 14; k++) later(() => pip(150 + (k % 2) * 26), 120 + k * 240);

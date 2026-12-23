@@ -6,7 +6,7 @@
 (function(){
   const ROOMS = window.ROOMS = window.ROOMS || {};
   const COLS = ['#4BA27C','#F3BDB6','#E5AC3E','#7FB7C9','#E3372A'];
-  let fam = null, shared = false, seat = null;   /* seat: null = the builder, else {h, m} */
+  let fam = null, shared = false, seat = null, view = store.get('fam.view', 'tree');   /* seat: null = the builder, else {h, m} */
 
   const blank = () => ({n:'', me:'', s:state.sex, h:[]});
   /* compact form for the link: [name, sex, [[house, when, gift, [[path digits, name], …]], …]] */
@@ -15,7 +15,7 @@
     try{ return {n:String(d[0] || '').slice(0,40), me:String(d[3] || '').slice(0,24), s:d[1] ? 1 : 0, h:d[2].slice(0,12).map(h => ({n:String(h[0]).slice(0,40), w:+h[1] || 0, g:GIFTS[h[2]] ? h[2] : '', m:h[3].slice(0,14).map(m => ({p:String(m[0]).split('').map(Number).filter(i => KEYS[i]).slice(0,5), n:String(m[1] || '').slice(0,24)})).filter(m => m.p.length)}))}; }catch(e){ return null; } };
   const save = () => { if(shared) return; const was = ROOMS.family.most(); store.set('family', fam); const now = ROOMS.family.most();
     /* the list's two tickets arrive the moment a house has its third person */
-    if(was < 3 && now >= 3 && window.syncTickets){ if(!syncTickets() && RN.state === 'open' && !store.get('entered.' + GIVEAWAY.id, null)) toast('Three people on the list: two tickets are waiting. Tap Enter The Draw.'); }
+    if(was < 3 && now >= 3 && window.syncTickets){ if(!syncTickets() && RN.state === 'open' && !(window.drawState && drawState().ticket)) toast('Three people on the list: two chances in the lucky draw are waiting. Tap Enter The Lucky Draw.'); }
     if(window.paintChip) paintChip(); };
   const seatPath = () => seat ? keysOf(fam.h[seat.h].m[seat.m].p) : [];
   const isSeat = (hi, mi) => seat && seat.h === hi && seat.m === mi;
@@ -43,23 +43,28 @@
       fam.h.forEach((ho, hi) => {
         const g = GIFTS[ho.g];
         h += `<article class="f-house" style="--c:${COLS[hi % COLS.length]}"><header><i></i><div><b>${esc(ho.n)}</b><span>${HOUSE_WHEN[ho.w] || ''} · ${ho.m.length} ${ho.m.length === 1 ? 'person' : 'people'}</span></div>${shared ? '' : '<button class="link" data-edit="' + hi + '">Edit</button>'}</header><ul>`;
+        const asList = view === 'list';
+        if(!asList && ho.m.length){ h = h.slice(0, -4) + treeHTML(ho, hi) + '<ul hidden>'; }
         ho.m.forEach((m, mi) => { const t = titleFor(m), me = isSeat(hi, mi) || t[0] === '自己';
           h += `<li${me ? ' class="me"' : ''}><span>${esc(label(m))}</span><b>${me ? '你 You' : t.length ? t.join(' · ') : '问一问'}</b><small>${me ? '' : t.length ? t.map(pinyin).filter(Boolean).join(' · ') : 'ask the family'}</small></li>`; });
         if(!ho.m.length) h += '<li class="none"><span>Nobody here yet. Tap Edit to add them.</span></li>';
-        h += '</ul>' + (ho.m.length ? '<button class="f-save" data-save="' + hi + '">Save This Cheat Sheet</button>' : '') + (g ? `<a class="f-gift" href="${STORE + g.url}" target="_blank" rel="noopener"><img src="assets/gifts/${g.img}.jpg" alt=""><span><small>Bringing</small>${esc(g.name)}</span></a>` : '') + '</article>';
+        h += '</ul>' + (ho.m.length ? '<p class="t-tip">' + (asList ? '' : (shared ? 'Drag anyone to move them around. ' : 'Drag anyone to move them. Tap a face to add a name or photo. ')) + '<button class="link" data-view>' + (asList ? 'Show as a family tree' : 'Show as a list') + '</button>' + (!asList && ho.m.some(m => m.x != null) || ho.rx != null ? ' · <button class="link" data-tidy="' + hi + '">Tidy up</button>' : '') + '</p>' : '') + (ho.m.length ? '<button class="f-save" data-save="' + hi + '">Save This Cheat Sheet</button>' : '') + (g ? `<a class="f-gift" href="${STORE + g.url}" target="_blank" rel="noopener"><img src="assets/gifts/${g.img}.jpg" alt=""><span><small>Bringing</small>${esc(g.name)}</span></a>` : '') + '</article>';
       });
       h += '<div class="f-act">';
       if(!shared) h += '<button class="btn" id="f-send">Send The Link To The Family</button><p class="f-note">Whoever opens the link picks who they are and sees their own titles.</p>';
       h += '<button class="btn line" id="f-play"' + (people() < 4 ? ' disabled' : '') + '>Play Our Family\'s Challenge</button>';
       if(people() < 4) h += '<p class="f-note">Add four people or more to unlock your family\'s own challenge.</p>';
       if(shared) h += '<button class="btn jade" id="f-own">Make My Own List</button>';
-      else { const dn = ROOMS.family.most(), inn = store.get('entered.' + GIVEAWAY.id, null);
-        if(RN.state === 'open' || inn) h += '<button class="btn jade" id="f-draw">' + (inn ? 'See My Tickets' : 'Enter The Draw') + '</button>';
-        if(RN.state === 'open') h += '<p class="f-note">' + (dn >= 3 ? 'This list is worth two tickets in the draw, this week and every week.' : 'A house with three people or more is worth two tickets in the weekly draw. Yours has ' + dn + '.') + '</p>';
+      else { const dn = ROOMS.family.most(), inn = (window.drawState && drawState().ticket);
+        if(RN.state === 'open' || inn) h += '<button class="btn jade" id="f-draw">' + (inn ? 'See My Ticket' : 'Enter The Lucky Draw') + '</button>';
+        if(RN.state === 'open') h += '<p class="f-note">' + (dn >= 3 ? 'This list is worth two chances in the lucky draw, this week and every week.' : 'A house with three people or more is worth two chances in the weekly lucky draw. Yours has ' + dn + '.') + '</p>';
         h += '<button class="link" id="f-add">Add another house</button><button class="link" id="f-clear">Start over</button>'; }
       h += '</div>';
     }
     el.innerHTML = h + '</div>';
+    $$('.f-tree').forEach(wireTree);
+    $$('[data-view]').forEach(b => b.onclick = () => { view = view === 'list' ? 'tree' : 'list'; store.set('fam.view', view); draw(); });
+    $$('[data-tidy]').forEach(b => b.onclick = () => { const ho = fam.h[+b.dataset.tidy]; delete ho.rx; delete ho.ry; ho.m.forEach(m => { delete m.x; delete m.y; }); save(); draw(); });
     const on = (id, fn) => { const b = $(id); if(b) b.onclick = fn; };
     on('#f-start', () => { fam = blank(); editHouse(-1); });
     on('#f-demo', () => { fam = unpack(pack({n:'The Tan family', me:'Mei Ling', s:0, h:[
@@ -74,6 +79,58 @@
     on('#f-draw', () => openEntry({}));
     on('#f-clear', () => confirmBox('Clear your list?', 'This removes every house and person you have added on this phone.', 'Clear It', () => { fam = blank(); save(); seat = null; draw(); }));
   }
+  /* ---------- the family tree: one house drawn as people and the lines between them ----------
+     Each person hangs from the relative their chain passes through (Dad's mum hangs from Dad), or from you. Rows run from the eldest down.
+     Anyone can be dragged to a new spot; the spot is kept on this phone. */
+  const NW = 80, RH = 124;
+  const face = (ph, path, male) => ph ? 'url(' + ph + ')' : 'url(assets/people/' + (path ? portraitOf(path) : 'peer' + (male ? 'M' : 'F')) + '.webp)';
+  function treeNodes(ho){ const ns = [{root:1, p:[], gen:0}]; ho.m.forEach((m, mi) => ns.push({m, mi, p:m.p, gen:genOf(keysOf(m.p))}));
+    ns.forEach(n => { n.up = null; if(n.root) return; let best = ns[0]; ns.forEach(o => { if(o !== n && !o.root && o.p.length < n.p.length && o.p.length > best.p.length && o.p.every((k, i) => k === n.p[i])) best = o; }); n.up = best; });
+    return ns; }
+  function treeHTML(ho, hi){ const ns = treeNodes(ho); let h = '<div class="f-tree" data-tree="' + hi + '"><svg aria-hidden="true"></svg>';
+    ns.forEach((n, i) => { if(n.root){ const t = seat ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(x => pinyin(x) && x.length <= 4);
+        h += `<button type="button" class="tn root${seat ? '' : ' me'}" data-i="0"><i style="background-image:${face(fam.ph, null, fam.s)}"></i><span>${esc(fam.me || (shared ? 'Sender' : 'Me'))}</span><b>${seat ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'}</b><small>${seat && ok ? pinyin(t[0]) : ''}</small></button>`; return; }
+      const t = titleFor(n.m), me = isSeat(hi, n.mi) || t[0] === '自己', k = keysOf(n.p);
+      h += `<button type="button" class="tn${me ? ' me' : ''}" data-i="${i}"><i style="background-image:${face(n.m.ph, k)}"></i><span>${esc(label(n.m))}</span><b>${me ? '你 You' : t.length ? t[0] : '问一问'}</b><small>${me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'}</small></button>`; });
+    return h + '</div>'; }
+  function wireTree(el){ const hi = +el.dataset.tree, ho = fam.h[hi], ns = treeNodes(ho), btn = [...el.querySelectorAll('.tn')], svg = el.querySelector('svg'); let W = 0, H = 0;
+    function lay(){ W = el.clientWidth; if(!W) return; const gens = uniq(ns.map(n => n.gen)).sort((a, b) => b - a), cap = Math.max(2, Math.floor(W / (NW + 2))); let y = 10;
+      gens.forEach(gv => { const row = ns.filter(n => n.gen === gv).sort((a, b) => (a.root ? -1 : b.root ? 1 : 0) || String(a.p.join('')).localeCompare(String(b.p.join(''))));
+        if(gv === 0 && row[0].root && row.length > 2){ const r = row.shift(); row.splice(Math.floor(row.length / 2), 0, r); }     /* you stand in the middle of your own generation */
+        for(let s = 0; s < row.length; s += cap){ const part = row.slice(s, s + cap); part.forEach((n, i) => { n.ax = W * (i + 1) / (part.length + 1); n.ay = y; }); y += RH; } });
+      ns.forEach(n => { const sx = n.root ? ho.rx : n.m.x, sy = n.root ? ho.ry : n.m.y; n.x = sx != null ? Math.min(W - NW / 2, Math.max(NW / 2, sx * W)) : n.ax; n.y = sy != null ? Math.max(0, sy) : n.ay; });
+      H = Math.max(y, Math.max.apply(null, ns.map(n => n.y)) + RH) + 6; el.style.height = H + 'px'; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
+      ns.forEach((n, i) => { btn[i].style.left = (n.x - NW / 2) + 'px'; btn[i].style.top = n.y + 'px'; }); lines(); }
+    function lines(){ svg.innerHTML = ns.filter(n => n.up).map(n => { const a = n.up, ax = a.x, ay = a.y + 32, bx = n.x, by = n.y + 32, mid = (ay + by) / 2;
+      return '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + (Math.abs(ay - by) < 40 ? ' L' : ' C' + ax.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + mid.toFixed(1) + ' ') + bx.toFixed(1) + ' ' + by.toFixed(1) + '"/>'; }).join(''); }
+    btn.forEach((b, i) => { const n = ns[i]; let d = null;
+      b.addEventListener('pointerdown', e => { d = {x:e.clientX, y:e.clientY, nx:n.x, ny:n.y, moved:false}; try{ b.setPointerCapture(e.pointerId); }catch(x){} });
+      b.addEventListener('pointermove', e => { if(!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if(!d.moved && Math.hypot(dx, dy) < 7) return; d.moved = true; b.classList.add('drag');
+        n.x = Math.min(W - NW / 2, Math.max(NW / 2, d.nx + dx)); n.y = Math.min(H - RH + 20, Math.max(0, d.ny + dy)); b.style.left = (n.x - NW / 2) + 'px'; b.style.top = n.y + 'px'; lines(); });
+      const up = e => { if(!d) return; const moved = d.moved; d = null; b.classList.remove('drag');
+        if(moved){ if(n.root){ ho.rx = n.x / W; ho.ry = n.y; } else { n.m.x = n.x / W; n.m.y = n.y; } clack(); save(); lay(); if(!el.parentNode.querySelector('[data-tidy]')) draw(); }
+        else if(!shared && e.type === 'pointerup') personSheet(hi, n.root ? -1 : n.mi); };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('click', e => e.preventDefault()); });
+    lay(); addEventListener('resize', () => { if(el.isConnected) lay(); }); }
+  /* a square photo, small enough to keep on the phone. It never leaves the phone: the link carries names and relations only. */
+  function pickPhoto(camera, done){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if(camera) inp.capture = 'user';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if(!f) return; const url = URL.createObjectURL(f), im = new Image();
+      im.onload = () => { const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const s = Math.min(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, S, S); URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', .8)); };
+      im.onerror = () => { URL.revokeObjectURL(url); toast('That picture could not be opened. Try another.'); }; im.src = url; };
+    inp.click(); }
+  window.famPickPhoto = pickPhoto;
+  function personSheet(hi, mi){ const ho = fam.h[hi], root = mi < 0, m = root ? null : ho.m[mi], k = root ? null : keysOf(m.p); let ph = root ? fam.ph : m.ph;
+    const paint = () => { modal(`<div class="mhead"><h3>${root ? 'You' : esc(chainShort(k))}</h3><button class="link" id="ps-x">Close</button></div>
+      <div class="ps"><i id="ps-face" style="background-image:${face(ph, k, fam.s)}"></i><div><button type="button" class="btn sm" id="ps-cam">Take A Photo</button><button type="button" class="btn sm line" id="ps-up">Choose A Photo</button>${ph ? '<button type="button" class="link" id="ps-no">Remove photo</button>' : ''}</div></div>
+      <label class="fld"><span>${root ? 'Your name' : 'Their name'}</span><input id="ps-n" maxlength="24" placeholder="${root ? 'Mei Ling' : 'What the family calls them'}" value="${esc(root ? fam.me || '' : m.n || '')}" autocomplete="off"></label>
+      <p class="f-note">Photos stay on this phone. The link you send carries names only.</p>
+      <div class="mbtns"><button type="button" class="btn" id="ps-ok">Done</button></div>`);
+      const keepN = () => $('#ps-n').value.trim(); let nm = null;
+      const set = v => { nm = keepN(); ph = v; if(root){ fam.me = nm; } else m.n = nm; paint(); };
+      $('#ps-x').onclick = closeModal; $('#ps-cam').onclick = () => pickPhoto(true, set); $('#ps-up').onclick = () => pickPhoto(false, set); const no = $('#ps-no'); if(no) no.onclick = () => set('');
+      $('#ps-ok').onclick = () => { const v = keepN(); if(root){ fam.me = v; if(ph) fam.ph = ph; else delete fam.ph; } else { m.n = v; if(ph) m.ph = ph; else delete m.ph; } save(); closeModal(); draw(); chime(); }; };
+    paint(); }
+
   /* the family's own challenge: their real relatives, from the current seat */
   function rounds(){
     const out = []; fam.h.forEach((ho, hi) => ho.m.forEach((m, mi) => { if(isSeat(hi, mi)) return; const t = titleFor(m), p = keysOf(m.p); if(!t.length || t[0] === '自己') return;
@@ -133,6 +190,8 @@
     $$('.sopt').forEach(b => b.onclick = () => { const v = b.dataset.s; seat = v === 'me' ? null : {h:+v.split('.')[0], m:+v.split('.')[1]}; store.set('seen-' + pack(fam).slice(0,12), 1); closeModal(); draw(); chime(); });
   }
 
+  /* camera or library: phones show their own chooser for a plain picker, so one tap is enough; the camera button is offered where there is room */
+  window.famPhotoMenu = done => pickPhoto(false, done);
   function editHouse(hi){
     const isNew = hi < 0; const ho = isNew ? {n:'', w:fam.h.length ? 1 : 0, g:'', m:[]} : JSON.parse(JSON.stringify(fam.h[hi]));
     let adding = null;   /* the path being built for a new person */
@@ -142,17 +201,19 @@
       h += `<label class="fld"><span>Whose house</span><input id="h-n" maxlength="30" placeholder="Ah Ma's house" value="${esc(ho.n)}" autocomplete="off"></label>
         <div class="chips" id="h-names">${HOUSE_NAMES.map(n => '<button type="button">' + n + '</button>').join('')}</div>
         <div class="fld"><span>When you visit</span></div><div class="chips pick" id="h-when">${HOUSE_WHEN.map((w,i) => '<button type="button" aria-pressed="' + (ho.w === i) + '">' + w + '</button>').join('')}</div>
-        <div class="fld"><span>Who's there</span></div><ul class="mlist">${ho.m.map((m,i) => '<li><span>' + esc(label(m)) + '</span>' + tcell(lookup(keysOf(m.p), fam.s).fwd) + '<button class="del" data-del="' + i + '" aria-label="Remove">×</button></li>').join('')}</ul>`;
+        <div class="fld"><span>Who's there</span></div><ul class="mlist">${ho.m.map((m,i) => '<li><i class="mface" style="background-image:' + face(m.ph, keysOf(m.p)) + '"></i><span>' + esc(label(m)) + '</span>' + tcell(lookup(keysOf(m.p), fam.s).fwd) + '<button class="del" data-del="' + i + '" aria-label="Remove">×</button></li>').join('')}</ul>`;
       if(adding){
         const p = keysOf(adding.p), t = p.length ? tcell(lookup(p, fam.s).fwd) : '';
-        h += `<div class="adder"><div class="apath"><span class="me">Me</span>${p.map((k,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? k.en : k.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">how are they related to you</span>'}${t}</div>
+        h += `<div class="adder"><div class="astep"><b>1</b>Who is it</div>
+          <div class="arow who"><button type="button" class="aface" id="a-ph" style="background-image:${adding.ph ? 'url(' + adding.ph + ')' : 'none'}" aria-label="Add a photo">${adding.ph ? '' : '<span>Add<br>photo</span>'}</button><input id="a-n" maxlength="24" placeholder="Their name, e.g. Uncle Boon" value="${esc(adding.n)}" autocomplete="off"></div>
+          <div class="astep"><b>2</b>How are they related to you</div>
+          <div class="apath"><span class="me">Me</span>${p.map((k,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? k.en : k.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${t}${p.length ? '<button type="button" class="link" id="a-undo">Undo</button>' : ''}</div>
           <div class="akeys">${KEYS.map((k,i) => '<button type="button" class="' + k.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(k, p) ? ' disabled' : '') + '><b>' + k.cn + '</b><span>' + (k.sh || k.en) + '</span></button>').join('')}</div>
-          <div class="arow"><input id="a-n" maxlength="24" placeholder="Their name, if you like" value="${esc(adding.n)}" autocomplete="off"><button type="button" class="link" id="a-undo">Undo</button></div>
           <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>Add Them</button></div></div>`;
       }else{
         h += '<button type="button" class="f-add small" id="h-addm"><i>+</i>Add a person</button>';
         h += `<div class="fld"><span>What you're bringing</span></div><div class="gpick" id="h-g"><button type="button" aria-pressed="${!ho.g}" data-g=""><i>?</i><span>Not sure yet</span></button>${Object.keys(GIFTS).map(k => '<button type="button" aria-pressed="' + (ho.g === k) + '" data-g="' + k + '"><img src="assets/gifts/' + GIFTS[k].img + '.jpg" alt="" loading="lazy"><span>' + esc(GIFTS[k].name.replace(/^[一-鿿]+ /, '')) + '</span></button>').join('')}</div>
-        <div class="mbtns${isNew ? '' : ' two'}">${isNew ? '' : '<button type="button" class="btn line" id="h-del">Remove</button>'}<button type="button" class="btn" id="h-ok">Save This House</button></div>`;
+        <div class="mbtns${isNew ? '' : ' two'}">${isNew ? '' : '<button type="button" class="btn line" id="h-del">Remove</button>'}<button type="button" class="btn" id="h-ok">${isNew ? 'Create The House' : 'Save This House'}</button></div>`;
       }
       const m = modal(h), sh = m.querySelector('.msheet'); m.classList.add('on');
       const keep = () => { const n = $('#h-n'); if(n) ho.n = n.value.trim(); const f = $('#h-fam'); if(f) fam.n = f.value.trim(); const me = $('#h-me'); if(me) fam.me = me.value.trim(); const a = $('#a-n'); if(a && adding) adding.n = a.value.trim(); };
@@ -162,12 +223,13 @@
       $$('[data-del]').forEach(b => b.onclick = () => { keep(); ho.m.splice(+b.dataset.del, 1); paint(); });
       if(adding){
         $$('.akeys button').forEach(b => b.onclick = () => { keep(); adding.p.push(+b.dataset.k); clack(); paint(); });
-        $('#a-undo').onclick = () => { keep(); adding.p.pop(); paint(); };
+        const un = $('#a-undo'); if(un) un.onclick = () => { keep(); adding.p.pop(); paint(); };
+        $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); adding.ph = v; paint(); });
         $('#a-x').onclick = () => { keep(); adding = null; paint(); };
-        $('#a-ok').onclick = () => { keep(); ho.m.push({p:adding.p, n:adding.n}); adding = null; chime(); paint(); };
+        $('#a-ok').onclick = () => { keep(); ho.m.push(adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n}); adding = null; chime(); paint(); };
         sh.scrollTop = sh.scrollHeight;
       }else{
-        $('#h-addm').onclick = () => { keep(); adding = {p:[], n:''}; paint(); };
+        $('#h-addm').onclick = () => { keep(); adding = {p:[], n:'', ph:''}; paint(); };
         $$('#h-g button').forEach(b => b.onclick = () => { keep(); ho.g = b.dataset.g; const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
         const del = $('#h-del'); if(del) del.onclick = () => { fam.h.splice(hi, 1); save(); closeModal(); draw(); };
         $('#h-ok').onclick = () => { keep(); if(!ho.n) ho.n = HOUSE_NAMES[Math.min(fam.h.length, HOUSE_NAMES.length - 1)]; if(isNew) fam.h.push(ho); else fam.h[hi] = ho; save(); closeModal(); draw(); chime(); };

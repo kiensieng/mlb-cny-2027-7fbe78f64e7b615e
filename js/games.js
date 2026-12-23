@@ -31,8 +31,8 @@
     view(id, 'g-end'); R(id).scrollTop = 0;
     const hb = q(id, '.hb'); hb.classList.remove('open'); void hb.offsetWidth;
     if(still()){ hb.classList.add('open'); fanfare(); } else { setTimeout(() => { hb.classList.add('open'); rustle(); }, 650); setTimeout(fanfare, 1050); }
-    markPlayed(id); const inDraw = store.get('entered.' + GIVEAWAY.id, null); if(window.syncTickets) syncTickets();
-    const pe = q(id, '.g-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.textContent = inDraw ? 'See My Tickets' : RN.state === 'open' ? 'Enter The Draw' : "This Week's Draw";
+    markPlayed(id); const inDraw = (window.drawState && drawState().ticket); if(window.syncTickets) syncTickets();
+    const pe = q(id, '.g-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.textContent = inDraw ? 'See My Ticket' : RN.state === 'open' ? 'Enter The Lucky Draw' : "This Week's Draw";
     q(id, '.g-unit').textContent = o.unit; q(id, '.g-cn').textContent = o.cn; q(id, '.g-en').textContent = o.en; q(id, '.g-sum').textContent = o.sum; q(id, '.g-miss').innerHTML = o.list || '';
     let c = 0; const el = q(id, '.g-n'); el.textContent = '0'; const step = () => { if(c < o.n){ c++; el.textContent = c; setTimeout(step, Math.max(30, 420 / (o.n || 1))); } }; setTimeout(step, still() ? 0 : 1050);
   }
@@ -41,11 +41,11 @@
   /* ---------------- THE GAMES ROOM ---------------- */
   const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
   ROOMS.games = { open(){
-    const open = RN.state === 'open', lead = !open ? NUM[GAMES.length + 1] + ' games, here whenever you like.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is your ticket in the draw." : "This week's ticket game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
+    const open = RN.state === 'open', lead = !open ? NUM[GAMES.length + 1] + ' games, here whenever you like.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is a chance in the lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
     const list = GAMES.slice().sort((x, y) => (y.id === WEEK_GAME) - (x.id === WEEK_GAME));
     R('games').innerHTML = roomBar('玩一玩', 'The Games Room') + '<div class="gm"><p class="gm-lead">' + lead + '</p><div class="gm-list">' +
       list.map(g => '<button class="gm-card' + (open && WEEK_GAME === g.id ? ' wk' : '') + '" data-go="' + g.id + '"><b>' + (g.cn.length === 4 ? g.cn.slice(0, 2) + '<br>' + g.cn.slice(2) : g.cn) + '</b><span><strong>' + g.en + '</strong>' + g.line + '</span>' + (open && WEEK_GAME === g.id ? '<em>This week\'s ticket</em>' : g.trial ? '<em class="try">Trying out</em>' : '') + '</button>').join('') +
-      '<button class="gm-card fam" data-go="shout"><b>大家玩</b><span><strong>Shout It Out</strong>For the whole family. One phone, the whole room, no ticket.</span><em>With the family</em></button></div></div>';
+      '<button class="gm-card fam" data-go="shout"><b>大家玩</b><span><strong>Shout It Out</strong>For the whole family. One phone, the whole room. Just for fun.</span><em>With the family</em></button></div></div>';
   } };
 
   /* ---------------- AT THE DOOR ---------------- */
@@ -150,12 +150,15 @@
         startHTML(G, '<div class="g-thumb"><img class="sp-thumb" src="assets/rooms/wrong.jpg" alt=""></div>',
           'Spot The Six', 'Something is off in this house', 'The house is ready for New Year, but six things in each room should not be there. Tap each one before the time runs out. Six rooms, a new one every round.') + `
         <div class="view sp-game" hidden>
-          <div class="hud"><div class="fuse"><i class="sp-fuse"><s></s></i></div><div class="sp-count"><b>0</b> of ${WRONG.length}</div></div>
-          <div class="sp-wrap"><div class="sp-pic"><img class="sp-img" src="assets/rooms/wrong.jpg" draggable="false" alt=""></div></div>
+          <div class="hud"><div class="fuse"><i class="sp-fuse"><s></s></i></div><div class="sp-count"><b>0</b><span>of ${WRONG.length} found</span></div></div>
+          <div class="sp-wrap"><div class="sp-pic"><img class="sp-img" src="assets/rooms/wrong.jpg" draggable="false" alt=""><div class="sp-pop" hidden><i></i><small></small><b></b><p></p><button type="button" class="btn sm">Keep Looking</button></div></div></div>
           <div class="sp-cap"><b></b><span></span></div>
         </div>` + endHTML() + '</div>';
       wire(ID, start); q(ID, '.g-again').textContent = 'Next Room';
-      q(ID, '.sp-pic').addEventListener('pointerdown', e => { if(over) return; e.preventDefault(); const r = q(ID, '.sp-pic').getBoundingClientRect(); hit((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+      q(ID, '.e-btns').insertAdjacentHTML('beforeend', '<button class="link sp-home" data-street hidden>Back to the street</button>');
+      q(ID, '.hud').insertAdjacentHTML('afterend', '<p class="sp-room"></p>');
+      q(ID, '.sp-pop').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); shut(); });
+      q(ID, '.sp-pic').addEventListener('pointerdown', e => { if(over || held) return; e.preventDefault(); const r = q(ID, '.sp-pic').getBoundingClientRect(); hit((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
       addEventListener('resize', fit);
     }
     /* the picture is as large as the space allows, and stays 3 by 4 so the hot spots line up */
@@ -163,22 +166,32 @@
     function cap(t, d, cls){ const c = q(ID, '.sp-cap'); c.className = 'sp-cap ' + (cls || ''); c.querySelector('b').textContent = t; c.querySelector('span').textContent = d; }
     /* a different room every round: the next one in the list, remembered on the phone */
     const nextRoom = () => (store.get('wrong.room', -1) + 1) % WRONG_ROOMS.length;
-    function start(){ audio(); const k = nextRoom(), rm = WRONG_ROOMS[k]; store.set('wrong.room', k); WRONG = rm.items; const im = q(ID, '.sp-img'); im.src = rm.img; im.alt = rm.alt; found = []; over = false; q(ID, '.sp-pic').querySelectorAll('.ring,.miss').forEach(e => e.remove()); q(ID, '.sp-count b').textContent = '0'; view(ID, 'sp-game'); fit();
+    /* the reason card: the clock stops while it is up, so nobody is rushed past the reading */
+    let held = 0, popT = 0;
+    function pop(z){ const c = q(ID, '.sp-pop'), last = found.length === WRONG.length; held = performance.now(); cancelAnimationFrame(raf);
+      c.querySelector('small').textContent = found.length + ' of ' + WRONG.length + ' found'; c.querySelector('b').textContent = z.t; c.querySelector('p').textContent = z.d; c.querySelector('button').textContent = last ? 'All Six Found' : 'Keep Looking';
+      c.hidden = false; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); clearTimeout(popT); popT = setTimeout(shut, 6000); }
+    function shut(){ const c = q(ID, '.sp-pop'); if(c.hidden) return; clearTimeout(popT); c.hidden = true; if(held){ t0 += performance.now() - held; held = 0; }
+      if(found.length === WRONG.length){ over = true; end(); } else if(!over) tick(); }
+    function start(){ audio(); held = 0; clearTimeout(popT); q(ID, '.sp-pop').hidden = true; const k = nextRoom(), rm = WRONG_ROOMS[k]; store.set('wrong.room', k); WRONG = rm.items; const im = q(ID, '.sp-img'); im.src = rm.img; im.alt = rm.alt; found = []; over = false; q(ID, '.sp-pic').querySelectorAll('.ring,.miss').forEach(e => e.remove()); q(ID, '.sp-count b').textContent = '0'; q(ID, '.sp-room').textContent = 'Room ' + (k + 1) + ' of ' + WRONG_ROOMS.length; view(ID, 'sp-game'); fit();
       cap('Tap what should not be here', 'There are six. A wrong tap costs two seconds.'); t0 = performance.now(); tick(); pip(660); }
     function tick(){ if(over) return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); const f = q(ID, '.sp-fuse'); f.style.width = (left * 100) + '%'; f.classList.toggle('hot', left < .2); if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
     function hit(x, y){
       const pic = q(ID, '.sp-pic'), z = WRONG.find(w => x >= w.box[0] && x <= w.box[2] && y >= w.box[1] && y <= w.box[3]);
       if(z){ if(found.includes(z.id)) return; found.push(z.id); coin();
         const r = document.createElement('i'); r.className = 'ring'; r.style.cssText = 'left:' + (z.box[0] * 100) + '%;top:' + (z.box[1] * 100) + '%;width:' + ((z.box[2] - z.box[0]) * 100) + '%;height:' + ((z.box[3] - z.box[1]) * 100) + '%'; pic.appendChild(r);
-        q(ID, '.sp-count b').textContent = found.length; cap(z.t, z.d, 'ok');
-        if(found.length === WRONG.length){ over = true; cancelAnimationFrame(raf); setTimeout(end, 1500); } }
+        const cb = q(ID, '.sp-count b'); cb.textContent = found.length; cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); cap('Tap what should not be here', (WRONG.length - found.length) + ' left to find.'); pop(z); }
       else { buzz(); t0 -= 2000; const m = document.createElement('i'); m.className = 'miss'; m.style.cssText = 'left:' + (x * 100) + '%;top:' + (y * 100) + '%'; pic.appendChild(m); setTimeout(() => m.remove(), 700); cap('That belongs here', 'Keep looking. Two seconds gone.', 'no'); }
     }
     function end(){
-      over = true; cancelAnimationFrame(raf); const n = found.length, rank = rankOf(WRONG_RANKS, n), left = WRONG.filter(w => !found.includes(w.id));
+      over = true; cancelAnimationFrame(raf); clearTimeout(popT); q(ID, '.sp-pop').hidden = true; held = 0;
+      const seen = store.get('wrong.seen', []), k = store.get('wrong.room', 0); if(!seen.includes(k)) seen.push(k); const lap = seen.length >= WRONG_ROOMS.length; store.set('wrong.seen', lap ? [] : seen);
+      const n = found.length, rank = rankOf(WRONG_RANKS, n), left = WRONG.filter(w => !found.includes(w.id));
       finish(ID, {n, unit: 'found', cn: rank.cn, en: rank.en,
-        sum: n === WRONG.length ? 'All six. This house is ready for visitors.' : n === 0 ? 'Nothing found. The room looked fine to you.' : n + ' of ' + WRONG.length + ' found before the time ran out.',
+        sum: lap ? "That was the last of the six rooms. You've been through every house on the street. Go round again, try another game, or head back to the street." : n === WRONG.length ? 'All six. This house is ready for visitors.' : n === 0 ? 'Nothing found. The room looked fine to you.' : n + ' of ' + WRONG.length + ' found before the time ran out.',
         list: left.length ? '<small>What you missed</small><ul class="sp-list">' + left.slice(0, 1).map(w => '<li><b>' + w.t + '</b><span>' + w.d + '</span></li>').join('') + '</ul>' + (left.length > 1 ? '<p class="sp-more">And ' + (left.length - 1) + ' more. Play again to find ' + (left.length === 2 ? 'it' : 'them') + '.</p>' : '') : ''});
+      if(lap){ q(ID, '.g-cn').textContent = '六间全过'; q(ID, '.g-en').textContent = 'All Six Rooms Cleared'; }
+      q(ID, '.g-again').textContent = lap ? 'Start Again' : 'Next Room'; q(ID, '.sp-home').hidden = !lap;
     }
     ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); q(ID, '.sp-thumb').src = WRONG_ROOMS[nextRoom()].img; WRONG_ROOMS.forEach(r => { new Image().src = r.img; }); }, close(){ over = true; cancelAnimationFrame(raf); } };
   })();
@@ -212,7 +225,7 @@
         startHTML(G, '<div class="gt-art lp-art"><i class="lp-ground"></i><img class="lp-f" src="assets/leap/fence.webp" alt=""><img class="lp-g1" src="assets/goat/leap.webp" alt=""><img class="lp-g2" src="assets/leap/run2.webp" alt=""><img class="lp-g3" src="assets/leap/run5.webp" alt=""><img class="lp-p" src="assets/goat/packet.webp" alt=""></div>',
           'Year Of The Goat', 'One tap, one leap', 'Tap to jump the fences, bushes and puddles. Tap again in the air for a second hop. Every five red packets, another goat joins your herd.') + `
         <div class="view gt-game" hidden>
-          <div class="hud"><div class="gt-steps"><b class="gt-n">0</b><span>metres</span></div><div class="lp-herd">Herd of 1</div><div class="pk"><i></i><b class="gt-pk">0</b></div></div>
+          <div class="hud"><div class="lp-herd">Herd of 1</div><div class="pk"><i></i><b class="gt-pk">0</b></div></div>
           <div class="gt-stage"><canvas aria-label="The goat running"></canvas><p class="gt-tip">Tap anywhere to jump</p></div>
           <div class="gt-keys one"><button class="lp-j">Jump</button></div>
         </div>` + endHTML() + '</div>';
@@ -220,10 +233,10 @@
       const tap = e => { e.preventDefault(); jump(); }; cv.addEventListener('pointerdown', tap); q(ID, '.lp-j').addEventListener('pointerdown', tap);
       document.addEventListener('keydown', e => { if(over || !R(ID).classList.contains('on')) return; if(e.key === ' ' || e.key === 'ArrowUp'){ e.preventDefault(); jump(); } });
       addEventListener('resize', () => { if(cv && !over) [g, W, H] = fitCanvas(cv); }); ['leap','fall','packet'].forEach(gpic);
-      ['meadow','run1','run2','run3','run4','run5','run6','fence','bush','gifts','kumquat','gate','puddle','lantern','tuft'].forEach(lpic);
+      ['meadow','run1','run2','run3','run4','run5','run6','fence','bush','gifts','kumquat','gate','puddle','tuft'].forEach(lpic);
     }
     function fresh(){ S = {y:0, vy:0, air:0, dist:0, v:250, obs:[], pk:[], nextX:520, packets:0, herd:0, hist:[], t:0, note:0, dead:null, deadT:0, floats:[], puffs:[], started:false}; }
-    function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-n').textContent = '0'; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
+    function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
     function jump(){ if(over || !S || S.dead || S.air >= 2) return; audio(); S.vy = S.air ? 600 : 720; S.air++; S.started = true; if(!sim){ q(ID, '.gt-tip').hidden = true; const f = NOTES[S.note++ % NOTES.length] * (S.air === 2 ? 1.5 : 1); bleat(f, .12); for(let i = 1; i <= Math.min(2, S.herd); i++) bleat(f * 2, .045, i * .15); } }
     function spawn(){ const r = Math.random(), far = S.dist > 8000;
@@ -243,7 +256,6 @@
       for(const p of S.pk){ if(!p.got && Math.abs(p.wx - S.dist) < 28 && Math.abs(p.y - (S.y + 26)) < 38){ p.got = 1; S.packets++; const h = Math.min(3, Math.floor(S.packets / 5));
         if(!sim){ coin(); q(ID, '.gt-pk').textContent = S.packets; if(h > S.herd){ bleat(880, .1); bleat(1047, .08, .14); S.floats.push({t:0, s:'A goat joins the herd', big:1}); q(ID, '.lp-herd').textContent = 'Herd of ' + (h + 1); } } S.herd = h; } }
       if(bot && S.y === 0){ const o = S.obs.find(o => o.wx + o.w > S.dist - 4); if(o){ const d = o.wx - S.dist; if(d < S.v * .15 + 8 && d > -o.w) jump(); } }
-      if(!sim) q(ID, '.gt-n').textContent = Math.floor(S.dist / 40);
     }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
     /* which gallop frame: the legs turn over with the ground covered, so the faster the run, the faster the legs */
@@ -257,9 +269,10 @@
       g.fillStyle = 'rgba(255,250,236,.16)'; g.fillRect(0, 0, W, BG);          /* a little haze, so the goats stand out from the houses */
       if(dusk > 0){ g.fillStyle = 'rgba(255,140,80,' + (.2 * dusk).toFixed(3) + ')'; g.fillRect(0, 0, W, BG); }
       if(night > 0){ g.fillStyle = 'rgba(26,30,84,' + (.5 * night).toFixed(3) + ')'; g.fillRect(0, 0, W, BG); g.fillStyle = '#FFF6D8'; for(let i = 0; i < 34; i++){ g.globalAlpha = night * (.4 + .6 * Math.sin(now / 600 + i * 1.7) ** 2); g.fillRect((i * 97.3 + 13) % W, (i * 57.7 + 19) % (BG * .42), 1.8, 1.8); } g.globalAlpha = 1; }
-      /* a string of lanterns across the top, nearer than the houses */
-      const sag = x => 16 + Math.sin((x + S.dist * .45) / 70) * 7; g.strokeStyle = 'rgba(120,60,30,.5)'; g.lineWidth = 1.2; g.beginPath(); for(let x = -20; x <= W + 20; x += 10) g.lineTo(x, sag(x)); g.stroke();
-      for(let i = 0; i < 5; i++){ const x = ((i * 150 - S.dist * .45) % (W + 150) + W + 150) % (W + 150) - 75; put(lpic('lantern'), x, sag(x) + 40, 27); }
+      /* the distance, large and in the middle of the sky, where the eyes already are */
+      { const n = String(Math.floor(m)), fs = Math.min(76, W * .19), y = Math.max(fs + 26, BG * .3); g.save(); g.textAlign = 'center'; g.lineJoin = 'round';
+        g.font = '700 ' + fs + 'px "Work Sans",Inter,sans-serif'; g.lineWidth = 8; g.strokeStyle = 'rgba(22,50,74,.55)'; g.strokeText(n, W / 2, y); g.fillStyle = '#FFF8E4'; g.fillText(n, W / 2, y);
+        g.font = '700 13px Inter,sans-serif'; g.lineWidth = 4; g.strokeText('METRES', W / 2, y + 22); g.fillText('METRES', W / 2, y + 22); g.restore(); }
       /* the ground: grass that meets the picture, a tiled kerb, then the path */
       g.fillStyle = 'rgb(178,201,128)'; g.fillRect(0, BG, W, H - BG); const lawn = g.createLinearGradient(0, BG, 0, GY + 46); lawn.addColorStop(0, 'rgba(255,255,220,.22)'); lawn.addColorStop(1, 'rgba(70,120,40,.2)'); g.fillStyle = lawn; g.fillRect(0, BG, W, GY + 46 - BG); g.fillStyle = '#F3DDB0'; g.fillRect(0, GY + 46, W, H - GY - 46);
       for(let x = -(S.dist * K % 34); x < W; x += 34){ g.fillStyle = '#E3372A'; g.fillRect(x + 6, GY + 46, 22, 9); g.fillStyle = '#1E7C84'; g.fillRect(x + 12, GY + 48.5, 10, 4); }

@@ -41,7 +41,10 @@ function render(pop){
   answer(pop);
 }
 /* the greetings on offer for this person: their band, then the Year of the Goat lines */
-const sayList = () => SAY[bandOf(state.path)].concat(SAY.goat);
+/* who this is, for the wish: grandparents, your own or your spouse's parents, uncles and aunties, a husband or wife, your own generation, the young ones */
+const sayGroup = p => { const g = genOf(p), last = p[p.length - 1].en, up = k => k.gen === 1, wed = k => k.en === 'Husband' || k.en === 'Wife';
+  return g >= 2 ? 'grand' : g === 1 ? ((p.length === 1 && up(p[0])) || (p.length === 2 && wed(p[0]) && up(p[1])) ? 'parent' : 'uncle') : g < 0 ? 'child' : wed({en:last}) && p.length === 1 ? 'partner' : 'sibling'; };
+const sayList = () => SAY[sayGroup(state.path)].concat(SAY.goat[state.path.length % 2]);
 function drawSay(fwd){
   const list = sayList(), s = list[state.sayN % list.length], who = fwd[0] && fwd[0] !== '问一问' ? fwd[0] + '，' : '';
   $('#say').textContent = s.cn; $('#saypy').textContent = s.py; $('#sayen').textContent = s.en;

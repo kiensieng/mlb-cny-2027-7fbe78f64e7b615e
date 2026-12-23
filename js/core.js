@@ -165,4 +165,4 @@ const canSpeak = 'speechSynthesis' in window;
 
 /* a game was played. It earns the week's ticket only if it is that week's game (or the week allows any game). */
 function markPlayed(game){ store.set('played', (store.get('played', 0) || 0) + 1); if(WEEK_GAME === 'any' || WEEK_GAME === game){ store.set('played.' + GIVEAWAY.id, 1); return true; } return false; }
-const ticketLine = game => RN.state !== 'open' ? '' : store.get('played.' + GIVEAWAY.id, 0) ? 'Your ticket for this week is earned.' : (WEEK_GAME === 'any' || WEEK_GAME === game) ? "One round earns a ticket in this week's draw." : "This week's ticket game is " + gameOf(WEEK_GAME).en + '.';
+const ticketLine = game => RN.state !== 'open' ? '' : store.get('played.' + GIVEAWAY.id, 0) ? 'Your chance for this week is earned.' : (WEEK_GAME === 'any' || WEEK_GAME === game) ? "One round earns a chance in this week's lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '.';

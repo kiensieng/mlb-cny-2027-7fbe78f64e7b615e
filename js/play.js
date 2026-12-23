@@ -105,8 +105,8 @@
     if(mode === 'standard' && score > best) store.set('best', score);
     markPlayed('play');
     /* a visitor already in the draw gets the game's ticket at once; everyone else is shown the way in */
-    const inDraw = store.get('entered.' + GIVEAWAY.id, null); if(window.syncTickets) syncTickets();
-    const pe = $('#p-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.textContent = inDraw ? 'See My Tickets' : RN.state === 'open' ? 'Enter The Draw' : 'This Week\'s Draw';
+    const inDraw = (window.drawState && drawState().ticket); if(window.syncTickets) syncTickets();
+    const pe = $('#p-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.textContent = inDraw ? 'See My Ticket' : RN.state === 'open' ? 'Enter The Lucky Draw' : 'This Week\'s Draw';
     $('#e-cn').textContent = rank.cn; $('#e-en').textContent = rank.en;
     $('#e-sum').textContent = (beat && score > beat ? 'You beat ' + beat + '. ' : beat && score <= beat ? beat + ' still stands. ' : '') + (score > best && best && mode === 'standard' ? 'A new best.' : score === 0 ? 'Nobody saw that. Try again.' : 'Thirty seconds, ' + score + (score === 1 ? ' red packet.' : ' red packets.'));
     const m = uniq(missed.map(r => r.a)).slice(0, 3).map(a => { const r = missed.find(x => x.a === a); return '<li><b>' + a + '</b><span>' + (r.py ? r.py + ' · ' : '') + esc(r.q) + '</span></li>'; }).join('');
