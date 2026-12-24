@@ -23,13 +23,32 @@
     ['快高长大','kuài gāo zhǎng dà','Grow tall and strong'],['平安喜乐','píng ān xǐ lè','Peace and joy'],['好运连连','hǎo yùn lián lián','Luck after luck'],['健康长寿','jiàn kāng cháng shòu','Health and a long life'],
     ['恭喜发财','gōng xǐ fā cái','Wishing you prosperity'],['新年快乐','xīn nián kuài lè','Happy New Year'],['万事如意','wàn shì rú yì','May everything go as you wish'],['身体健康','shēn tǐ jiàn kāng','Good health'],
     ['年年有余','nián nián yǒu yú','Plenty left over, year after year'],['步步高升','bù bù gāo shēng','A step higher with every step'],['心想事成','xīn xiǎng shì chéng','May all your wishes come true']];
+  /* Small pictures for the "how to play" page each deck opens with (Kien, 24 Dec 2026). Drawn here so they stay sharp and match the site's colours. */
+  const FACE = (x, y, r, hair) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FBD9B5"/><path d="M${x - r} ${y - r * .1}a${r} ${r} 0 0 1 ${r * 2} 0q-${r} -${r * .9} -${r * 2} 0z" fill="${hair || '#16324A'}"/><circle cx="${x - r * .35}" cy="${y + r * .15}" r="${r * .09}" fill="#16324A"/><circle cx="${x + r * .35}" cy="${y + r * .15}" r="${r * .09}" fill="#16324A"/>`;
+  const MOUTH = (x, y, r) => `<ellipse cx="${x}" cy="${y + r * .55}" rx="${r * .22}" ry="${r * .26}" fill="#B5362B"/>`, SMILE = (x, y, r) => `<path d="M${x - r * .3} ${y + r * .45}q${r * .3} ${r * .3} ${r * .6} 0" fill="none" stroke="#B5362B" stroke-width="2" stroke-linecap="round"/>`;
+  const BODY = (x, y, w, c) => `<path d="M${x - w} ${y + w * 1.1}q0 -${w * 1.1} ${w} -${w * 1.1}t${w} ${w * 1.1}z" fill="${c}"/>`;
+  const PIC = {
+    read: `${BODY(30, 50, 19, '#1E7C84')}${FACE(30, 32, 15)}${MOUTH(30, 32, 15)}<rect x="47" y="40" width="17" height="27" rx="3.5" fill="#16324A"/><rect x="49.5" y="43" width="12" height="19" rx="1.5" fill="#FFF7E6"/><path d="M52 48h7M52 52h7M52 56h4" stroke="#E3372A" stroke-width="1.6" stroke-linecap="round"/><path d="M52 22q6 4 6 11M58 15q10 7 10 18" fill="none" stroke="#E3372A" stroke-width="2.4" stroke-linecap="round"/>`,
+    shout: `${BODY(18, 58, 13, '#E3372A')}${FACE(18, 46, 10)}${MOUTH(18, 46, 10)}${BODY(40, 60, 14, '#F0A82E')}${FACE(40, 47, 11, '#8A8A8A')}${MOUTH(40, 47, 11)}${BODY(62, 58, 13, '#1E7C84')}${FACE(62, 46, 10)}${MOUTH(62, 46, 10)}<path d="M22 6h40a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5H46l-6 6-6-6H22a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#fff" stroke="#16324A" stroke-width="2"/><text x="40" y="24" text-anchor="middle" font-family="'Noto Serif SC',serif" font-weight="900" font-size="16" fill="#E3372A">伯母！</text>`,
+    tap: `<rect x="8" y="14" width="64" height="20" rx="10" fill="#fff" stroke="#16324A" stroke-width="2"/><text x="40" y="28" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="6" fill="#16324A">SHOW THE ANSWER</text><rect x="8" y="42" width="30" height="22" rx="11" fill="#1E9E5A"/><path d="M17 53l4.5 4.5 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="42" y="42" width="30" height="22" rx="11" fill="#fff" stroke="#D7261C" stroke-width="2"/><path d="M52 48l10 10M62 48l-10 10" stroke="#D7261C" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="62" r="7" fill="rgba(22,50,74,.25)"/><circle cx="27" cy="62" r="3.5" fill="#16324A"/>`,
+    head: `${BODY(40, 62, 21, '#E3372A')}${FACE(40, 44, 17)}${SMILE(40, 44, 17)}<rect x="13" y="14" width="54" height="26" rx="5" fill="#16324A"/><rect x="18" y="17.5" width="44" height="19" rx="2" fill="#FFF7E6"/><text x="40" y="31" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="9" fill="#16324A">A GOAT</text>`,
+    act: `<path d="M40 40V60M40 60l-9 14M40 60l9 14M40 46L24 32M40 46l16-14" fill="none" stroke="#1E7C84" stroke-width="5" stroke-linecap="round"/>${FACE(40, 28, 11)}${SMILE(40, 28, 11)}<path d="M16 24l-6-5M14 34H6M64 24l6-5M66 34h8" stroke="#F0A82E" stroke-width="2.4" stroke-linecap="round"/><path d="M52 4h18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8l-5 5v-5h-5a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="#fff" stroke="#16324A" stroke-width="1.8"/><path d="M55 7l12 10" stroke="#D7261C" stroke-width="2.6" stroke-linecap="round"/>`,
+    tilt: `<g transform="rotate(24 22 40)"><rect x="6" y="30" width="32" height="18" rx="4" fill="#16324A"/><rect x="9.5" y="33" width="25" height="12" rx="1.5" fill="#FFF7E6"/></g><path d="M22 53v10m-5.5-5l5.5 6 5.5-6" fill="none" stroke="#1E9E5A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><text x="22" y="76" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="7.5" fill="#1E9E5A">GOT IT</text><g transform="rotate(-24 58 40)"><rect x="42" y="30" width="32" height="18" rx="4" fill="#16324A"/><rect x="45.5" y="33" width="25" height="12" rx="1.5" fill="#FFF7E6"/></g><path d="M58 24V12m-6 6l6-7 6 7" fill="none" stroke="#D7261C" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><text x="58" y="76" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="7.5" fill="#D7261C">PASS</text>`,
+    half: `${BODY(22, 58, 16, '#1E7C84')}${FACE(22, 43, 13)}${MOUTH(22, 43, 13)}<path d="M34 6h36a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H48l-8 7v-7h-6a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#fff" stroke="#16324A" stroke-width="2"/><text x="52" y="24" text-anchor="middle" font-family="'Noto Serif SC',serif" font-weight="900" font-size="13" fill="#E3372A">恭喜<tspan fill="rgba(22,50,74,.3)">＿＿</tspan></text>`,
+    finish: `${BODY(58, 58, 16, '#E3372A')}${FACE(58, 43, 13, '#8A8A8A')}${MOUTH(58, 43, 13)}<path d="M20 6h34a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5h-6v7l-8-7H20a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#fff" stroke="#16324A" stroke-width="2"/><text x="37" y="24" text-anchor="middle" font-family="'Noto Serif SC',serif" font-weight="900" font-size="14" fill="#E3372A">发财！</text><path d="M20 50l2.6 5.6 6 .7-4.5 4.1 1.3 6-5.4-3-5.4 3 1.3-6-4.5-4.1 6-.7z" fill="#F0A82E"/>`
+  };
   const DECKS = {
-    /* tilt: played with the phone on the holder's forehead, so they cannot see the card (Kien, 22 Dec 2026). Heard At New Year stays a read-aloud deck. */
-    who:   {cn:'叫人',   en:'Who Is That',       tilt:1, how:'Phone on your forehead. The room reads out the relative, you shout what to call them. Tilt down when you get it.', lead:'Read this aloud',
-            h2:'You name the relative', step:'The room reads the card aloud. You shout what to call that relative.', kick:'Read it aloud to them'},
-    seen:  {cn:'过年',   en:'Seen At New Year',  tilt:1, how:'Phone on your forehead. The room acts out the card, you guess it. Tilt down when you get it.', lead:'Act it or describe it. Keep the words to yourself.',
-            h2:'You guess, the room acts', step:'The room acts out or describes the card. No saying the words.', kick:'Act it out for them'},
-    heard: {cn:'吉祥话', en:'Heard At New Year', how:'One person reads the first half aloud. First to finish the greeting wins the card.', lead:'Read the first half aloud'}
+    /* Only the acting deck is played with the phone on the forehead (Kien, 24 Dec 2026): the holder must not see the card there.
+       Who Is That went back to one reader and a shouting room: a long relative is hard to read off a forehead, and the reader has to see the answer to judge it. */
+    who:   {cn:'叫人',   en:'Who Is That',       how:'One person reads out the relative. The room shouts what to call them.', lead:'Read this aloud',
+            h2:'One reads, the room shouts', steps:[['read', 'One person holds the phone and <strong>reads the relative aloud</strong>.'], ['shout', 'Everyone else shouts <strong>what to call them</strong>.'], ['tap', 'Tap <strong>Show The Answer</strong>, then Someone Got It or Nobody Did.']],
+            note:'Sixty seconds a round. Pass the phone to a new reader each round.'},
+    seen:  {cn:'过年',   en:'Seen At New Year',  tilt:1, how:'Phone on your forehead. The room acts out the card, you guess it. Tilt down when you get it.', lead:'Act it or describe it. Keep the words to yourself.', kick:'Act it out for them',
+            h2:'You guess, the room acts', steps:[['head', 'Turn the phone sideways and hold it to your <strong>forehead</strong>, screen facing the room.'], ['act', 'The room <strong>acts out</strong> the card. No saying the words.'], ['tilt', '<strong>Tilt down</strong> when you guess it. <strong>Tilt up</strong> to pass.']],
+            note:'Sixty seconds. If your phone asks to use motion, say yes. No tilt on this phone? A friend can tap for you.'},
+    heard: {cn:'吉祥话', en:'Heard At New Year', how:'One person reads the first half aloud. First to finish the greeting wins the card.', lead:'Read the first half aloud',
+            h2:'Finish the greeting', steps:[['half', 'One person reads the <strong>first half</strong> of the greeting aloud.'], ['finish', 'First to shout the <strong>second half</strong> wins the card.'], ['tap', 'Tap <strong>Show The Answer</strong>, then Someone Got It or Nobody Did.']],
+            note:'Sixty seconds a round. Pass the phone to a new reader each round.'}
   };
   const piles = {};   /* the cards each deck has not shown yet, so a second round starts where the first stopped */
   let deck = 'who', cards = [], n = 0, score = 0, t0 = 0, raf = 0, over = true, shown = false;
@@ -52,9 +71,9 @@
       </div>
       <div class="view pt-ready" hidden>
         <div class="p-copy"><span class="kick" id="pt-rk"></span><h2 id="pt-rh"></h2></div>
-        <ol class="pt-steps"><li><b>1</b><span>Turn the phone sideways and hold it to your forehead, screen facing the room.</span></li><li><b>2</b><span id="pt-rs"></span></li><li><b>3</b><span><strong>Tilt down</strong> when you get it. <strong>Tilt up</strong> to pass.</span></li></ol>
-        <div class="e-btns"><button class="btn" id="pt-hgo">I'm Ready</button><button class="btn line" id="pt-hback">Choose Another Deck</button></div>
-        <p class="pt-hnote">Sixty seconds. If your phone asks to use motion, say yes. No tilt on this phone? A friend can tap for you.</p>
+        <ol class="pt-steps" id="pt-rs"></ol>
+        <div class="e-btns"><button class="btn" id="pt-hgo">We're Ready</button><button class="btn line" id="pt-hback">Choose Another Deck</button></div>
+        <p class="pt-hnote" id="pt-rn"></p>
       </div>
       <div class="view pt-game" hidden>
         <div class="hud"><div class="fuse"><i id="pt-fuse"><s></s></i></div><div class="pk"><i></i><b id="pt-n">0</b></div></div>
@@ -65,8 +84,10 @@
         <div class="pt-score"><small id="pt-deckname"></small><b id="pt-total">0</b><span id="pt-sum"></span></div>
         <div class="e-btns"><div class="e-two"><button class="btn" id="pt-again">Play Again</button><button class="btn line" data-go="games">Other Games</button></div><button class="btn line" id="pt-other">Choose Another Deck</button></div>
       </div>`);
-    $$('.pt-deck').forEach(b => b.onclick = () => { deck = b.dataset.deck; const d = DECKS[deck]; if(!d.tilt){ start(); return; } $('#pt-rk').innerHTML = '<b>' + d.cn + '</b>' + d.en; $('#pt-rh').textContent = d.h2; $('#pt-rs').textContent = d.step; view('pt-ready'); });
-    $('#pt-again').onclick = () => DECKS[deck].tilt ? headAsk() : start(); $('#pt-hgo').onclick = headAsk; $('#pt-hback').onclick = () => view('pt-pick'); $('#pt-other').onclick = () => view('pt-pick');
+    /* every deck opens on its own how-to-play page, with a picture for each step */
+    $$('.pt-deck').forEach(b => b.onclick = () => { deck = b.dataset.deck; const d = DECKS[deck]; $('#pt-rk').innerHTML = '<b>' + d.cn + '</b>How To Play ' + d.en; $('#pt-rh').textContent = d.h2; $('#pt-rn').textContent = d.note;
+      $('#pt-rs').innerHTML = d.steps.map((s, i) => '<li><i class="pt-pic"><svg viewBox="0 0 80 80" aria-hidden="true">' + PIC[s[0]] + '</svg><b>' + (i + 1) + '</b></i><span>' + s[1] + '</span></li>').join(''); view('pt-ready'); });
+    const go = () => DECKS[deck].tilt ? headAsk() : start(); $('#pt-again').onclick = go; $('#pt-hgo').onclick = go; $('#pt-hback').onclick = () => view('pt-pick'); $('#pt-other').onclick = () => view('pt-pick');
   }
   function start(){ audio(); clearTimeout(ft); busy = false; $('#pt-flash').classList.remove('on'); cards = (piles[deck] || []).slice(); if(cards.length < 30){ const have = cards.map(c => c.b || c.f); cards = cards.concat(shuffle(make(deck)).filter(c => !have.includes(c.b || c.f))); } n = 0; score = 0; over = false; $('#pt-n').textContent = '0'; view('pt-game'); card(); t0 = performance.now(); tick(); pip(660); }
   function tick(){ if(over) return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); $('#pt-fuse').style.width = (left * 100) + '%'; $('#pt-fuse').classList.toggle('hot', left < .2); if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
