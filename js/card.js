@@ -4,7 +4,7 @@
 const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 async function saveCard(c){
   toast('Making your card');
-  try{ await Promise.all([document.fonts.load('900 200px "Noto Serif SC"', c.title + '拜年见面礼先叫人后吃饼' + (c.rev || '')), document.fonts.load('700 40px Inter'), document.fonts.load('500 40px Inter')]); }catch(e){}
+  try{ await Promise.all([document.fonts.load('900 200px "Noto Serif SC"', c.title + '拜年见面礼先拜年再吃饼' + (c.rev || '')), document.fonts.load('700 40px Inter'), document.fonts.load('500 40px Inter')]); }catch(e){}
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const [who, logo, flower] = await Promise.all([loadImg('assets/people/' + c.portrait + '.webp'), loadImg('assets/mlb-logo.png'), loadImg('assets/flower.png')]);
   const rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
@@ -13,7 +13,7 @@ async function saveCard(c){
   /* scalloped mustard band, like the shophouse eaves */
   x.fillStyle = '#E5AC3E'; x.fillRect(0, 0, W, 26); for(let i = 0; i < 18; i++){ x.beginPath(); x.arc(30 + i * 60, 26, 30, 0, Math.PI); x.fill(); }
   x.textAlign = 'center'; x.fillStyle = '#16324A'; x.font = '700 24px Inter'; sp('MDM LING BAKERY  ·  CHINESE NEW YEAR 2027', W / 2, 118, 6);
-  x.fillStyle = '#E3372A'; x.font = '900 64px "Noto Serif SC"'; sp('先叫人，后吃饼', W / 2, 200, 6);
+  x.fillStyle = '#E3372A'; x.font = '900 64px "Noto Serif SC"'; sp('先拜年，再吃饼', W / 2, 200, 6);
   /* the red packet */
   const X = 70, Y = 262, CW = W - 140, CH = 800;
   x.save(); x.shadowColor = 'rgba(190,40,28,.35)'; x.shadowBlur = 60; x.shadowOffsetY = 28; rr(X, Y, CW, CH, 44); const g = x.createRadialGradient(W / 2, Y, 40, W / 2, Y + 300, 900); g.addColorStop(0, '#EE4A3A'); g.addColorStop(1, '#CE271B'); x.fillStyle = g; x.fill(); x.restore();

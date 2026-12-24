@@ -68,7 +68,7 @@
     }
     function start(){ audio(); order = shuffle(DOOR).slice(0, ROUNDS_N); n = 0; score = 0; missed = []; q(ID, '.dr-n').textContent = '0'; view(ID, 'dr-game'); next(); pip(660); }
     function next(){
-      const v = order[n]; locked = false;
+      const v = order[n]; locked = false; q(ID, '.dr-game').classList.remove('done');
       q(ID, '.dr-steps').innerHTML = order.map((_, i) => '<i class="' + (i < n ? 'done' : i === n ? 'now' : '') + '"></i>').join('');
       q(ID, '.dr-you').textContent = v.name + ' is at the door'; const tag = q(ID, '.dr-tag'); tag.querySelector('b').textContent = v.cn; tag.querySelector('span').textContent = v.py; tag.querySelector('em').textContent = v.name.replace(/^Your /, ''); tag.classList.remove('in'); void tag.offsetWidth; tag.classList.add('in'); q(ID, '.dr-q').textContent = 'Pick your greeting';
       const img = q(ID, '.dr-who'); img.className = 'dr-who'; img.src = 'assets/people/' + v.who + '.webp'; void img.offsetWidth; img.classList.add('in');
@@ -86,7 +86,7 @@
       q(ID, '.dr-right small').textContent = o.ok ? 'You said' : 'Say this next time';
       q(ID, '.dr-right b').textContent = right.g; q(ID, '.dr-right span').textContent = g.py + ' · ' + g.en;
       q(ID, '.dr-next').textContent = n + 1 >= order.length ? 'See My Red Packets' : 'Next Visitor';
-      q(ID, '.dr-opts').hidden = true; q(ID, '.dr-react').hidden = false;
+      q(ID, '.dr-opts').hidden = true; q(ID, '.dr-react').hidden = false; q(ID, '.dr-game').classList.add('done');
     }
     function end(){
       const rank = rankOf(DOOR_RANKS, score);
@@ -200,7 +200,16 @@
   const GP = {}, gpic = n => { if(!GP[n]){ GP[n] = new Image(); GP[n].src = 'assets/goat/' + n + '.webp'; } return GP[n]; }, okIm = im => im.complete && im.naturalWidth;
   function fitCanvas(cv){ const r = cv.parentNode.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(2, Math.round(r.width * d)); cv.height = Math.max(2, Math.round(r.height * d)); const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return [g, r.width, r.height]; }
   function spr(g, n, x, y, w, flip, rot){ const im = gpic(n); if(!okIm(im)) return; const h = w * im.naturalHeight / im.naturalWidth; g.save(); g.translate(x, y - h / 2); if(flip) g.scale(-1, 1); if(rot) g.rotate(rot); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }
-  /* a goat's "meh": a buzzy note with a fast wobble, pitched so a run of jumps makes a tune */
+  /* the goat's voice (24 Dec 2026): a recorded bleat, never the same pitch twice in a row, and never more than one every 0.4 s so a run of jumps does not turn into a din.
+     kind: 'jump' (two short bleats, taken in turn), 'kid' (a short one pitched up, for a goat joining), 'sad' (the long wavering one, for the end of a run).
+     When the recordings have not loaded, the old code-made note plays instead. */
+  let bleatN = 0, bleatAt = 0;
+  function goatSay(kind, f){ if(!ac || muted) return;
+    const now = ac.currentTime; if(kind === 'jump' && now - bleatAt < .4) return;
+    const n = kind === 'sad' ? 'bleat3' : kind === 'kid' ? 'bleat1' : (bleatN++ % 2 ? 'bleat2' : 'bleat1');
+    const rate = kind === 'sad' ? .88 : kind === 'kid' ? 1.3 : .94 + Math.random() * .16;
+    if(sfx(n, kind === 'sad' ? .42 : kind === 'kid' ? .3 : .34, 0, rate)){ if(kind === 'jump') bleatAt = now; return; }
+    if(kind === 'sad') bleat(196, .14); else if(kind === 'kid'){ bleat(880, .1); bleat(1047, .08, .14); } else bleat(f || 440, .12); }
   function bleat(f, vol, at){ if(!ac || muted) return; try{ const t = ac.currentTime + (at || 0), o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), gn = ac.createGain(), fl = ac.createBiquadFilter();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.07, t); o.frequency.linearRampToValueAtTime(f, t + .07); o.frequency.linearRampToValueAtTime(f * .93, t + .3);
     l.frequency.value = 12; lg.gain.value = f * .05; l.connect(lg).connect(o.frequency); fl.type = 'bandpass'; fl.frequency.value = 1150; fl.Q.value = 1.1;
@@ -238,13 +247,13 @@
     function fresh(){ S = {y:0, vy:0, air:0, dist:0, v:250, obs:[], pk:[], nextX:520, packets:0, herd:0, hist:[], t:0, note:0, dead:null, deadT:0, floats:[], puffs:[], started:false}; }
     function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
-    function jump(){ if(over || !S || S.dead || S.air >= 2) return; audio(); S.vy = S.air ? 600 : 720; S.air++; S.started = true; if(!sim){ q(ID, '.gt-tip').hidden = true; const f = NOTES[S.note++ % NOTES.length] * (S.air === 2 ? 1.5 : 1); bleat(f, .12); for(let i = 1; i <= Math.min(2, S.herd); i++) bleat(f * 2, .045, i * .15); } }
+    function jump(){ if(over || !S || S.dead || S.air >= 2) return; audio(); S.vy = S.air ? 600 : 720; S.air++; S.started = true; if(!sim){ q(ID, '.gt-tip').hidden = true; const f = NOTES[S.note++ % NOTES.length] * (S.air === 2 ? 1.5 : 1); goatSay('jump', f); } }
     function spawn(){ const r = Math.random(), far = S.dist > 8000;
       const type = r < .24 ? 'fence' : r < .44 ? 'bush' : r < .6 ? 'gifts' : r < .78 ? 'puddle' : r < .92 || !far ? 'kumquat' : 'gate', o = Object.assign({type}, KIND[type]);
       o.wx = S.nextX; S.obs.push(o); const p = Math.random();
       if(p < .55) S.pk.push({wx:o.wx + o.w / 2, y:o.type === 'puddle' ? 46 : o.h + 40}); else if(p < .8) S.pk.push({wx:o.wx - S.v * .4, y:30});
       S.nextX += o.w + S.v * (.8 + Math.random() * .62); }
-    function die(why){ S.dead = why; S.deadT = 0; S.vy = 380; if(sim){ simLog.deaths[why] = (simLog.deaths[why] || 0) + 1; simLog.runs.push(Math.round(S.dist / 40)); fresh(); return; } buzz(); bleat(196, .14); }
+    function die(why){ S.dead = why; S.deadT = 0; S.vy = 380; if(sim){ simLog.deaths[why] = (simLog.deaths[why] || 0) + 1; simLog.runs.push(Math.round(S.dist / 40)); fresh(); return; } buzz(); goatSay('sad'); }
     function update(dt){
       if(S.dead){ S.deadT += dt; S.vy -= GRAV * dt; S.y = Math.max(-200, S.y + S.vy * dt); if(S.deadT > 1 && !sim) end(); return; }
       S.t += dt; S.v = Math.min(500, 250 + S.dist * .012); S.dist += S.v * dt;
@@ -254,7 +263,7 @@
       while(S.obs.length && S.obs[0].wx + S.obs[0].w < S.dist - 140) S.obs.shift(); while(S.pk.length && S.pk[0].wx < S.dist - 140) S.pk.shift();
       for(const o of S.obs){ const dx = Math.abs(o.wx + o.w / 2 - S.dist); if(o.type === 'puddle'){ if(dx < o.w / 2 - 8 && S.y < 3){ die('puddle'); return; } } else if(dx < o.w / 2 + 11 && S.y < o.h - 7){ die(o.type); return; } }
       for(const p of S.pk){ if(!p.got && Math.abs(p.wx - S.dist) < 28 && Math.abs(p.y - (S.y + 26)) < 38){ p.got = 1; S.packets++; const h = Math.min(3, Math.floor(S.packets / 5));
-        if(!sim){ coin(); q(ID, '.gt-pk').textContent = S.packets; if(h > S.herd){ bleat(880, .1); bleat(1047, .08, .14); S.floats.push({t:0, s:'A goat joins the herd', big:1}); q(ID, '.lp-herd').textContent = 'Herd of ' + (h + 1); } } S.herd = h; } }
+        if(!sim){ coin(); q(ID, '.gt-pk').textContent = S.packets; if(h > S.herd){ goatSay('kid'); S.floats.push({t:0, s:'A goat joins the herd', big:1}); q(ID, '.lp-herd').textContent = 'Herd of ' + (h + 1); } } S.herd = h; } }
       if(bot && S.y === 0){ const o = S.obs.find(o => o.wx + o.w > S.dist - 4); if(o){ const d = o.wx - S.dist; if(d < S.v * .15 + 8 && d > -o.w) jump(); } }
     }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }

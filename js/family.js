@@ -28,7 +28,9 @@
     const el = $('#room-family'); const has = fam && fam.h.length;
     let h = roomBar('我的家', "Who's At The House", 1) + '<div class="rbody fam">';
     if(!has){
-      h += `<div class="f-hero"><div class="f-row one"><i style="--c:${COLS[2]}"></i></div>
+      h += `<div class="f-hero"><div class="f-pre" aria-hidden="true"><svg viewBox="0 0 280 150"><path d="M140 52C140 74 52 66 52 88"/><path d="M140 52V88"/><path d="M140 52C140 74 228 66 228 88"/></svg>
+        <span class="p0"><i style="background-image:url(assets/people/elderF.webp)"></i><b>奶奶</b></span><span class="p1"><i style="background-image:url(assets/people/midM.webp)"></i><b>叔叔</b></span>
+        <span class="p2 me"><i style="background-image:url(assets/people/peerF.webp)"></i><b>You</b></span><span class="p3"><i style="background-image:url(assets/people/kidM.webp)"></i><b>堂弟</b></span></div>
         <h2>Who's at the house today</h2>
         <p>Pick one house and add the people you'll meet there. It takes about a minute. You get a cheat sheet with what to call each of them, to save or send to the family chat.</p>
         <button class="btn" id="f-start">Start With One House</button>
@@ -62,7 +64,7 @@
       h += '</div>';
     }
     el.innerHTML = h + '</div>';
-    $$('.f-tree').forEach(wireTree);
+    $$('#room-family .f-tree').forEach(el => wireTree(el));
     $$('[data-view]').forEach(b => b.onclick = () => { view = view === 'list' ? 'tree' : 'list'; store.set('fam.view', view); draw(); });
     $$('[data-tidy]').forEach(b => b.onclick = () => { const ho = fam.h[+b.dataset.tidy]; delete ho.rx; delete ho.ry; ho.m.forEach(m => { delete m.x; delete m.y; }); save(); draw(); });
     const on = (id, fn) => { const b = $(id); if(b) b.onclick = fn; };
@@ -87,16 +89,16 @@
   function treeNodes(ho){ const ns = [{root:1, p:[], gen:0}]; ho.m.forEach((m, mi) => ns.push({m, mi, p:m.p, gen:genOf(keysOf(m.p))}));
     ns.forEach(n => { n.up = null; if(n.root) return; let best = ns[0]; ns.forEach(o => { if(o !== n && !o.root && o.p.length < n.p.length && o.p.length > best.p.length && o.p.every((k, i) => k === n.p[i])) best = o; }); n.up = best; });
     return ns; }
-  function treeHTML(ho, hi){ const ns = treeNodes(ho); let h = '<div class="f-tree" data-tree="' + hi + '"><svg aria-hidden="true"></svg>';
-    ns.forEach((n, i) => { if(n.root){ const t = seat ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(x => pinyin(x) && x.length <= 4);
-        h += `<button type="button" class="tn root${seat ? '' : ' me'}" data-i="0"><i style="background-image:${face(fam.ph, null, fam.s)}"></i><span>${esc(fam.me || (shared ? 'Sender' : 'Me'))}</span><b>${seat ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'}</b><small>${seat && ok ? pinyin(t[0]) : ''}</small></button>`; return; }
-      const t = titleFor(n.m), me = isSeat(hi, n.mi) || t[0] === '自己', k = keysOf(n.p);
-      h += `<button type="button" class="tn${me ? ' me' : ''}" data-i="${i}"><i style="background-image:${face(n.m.ph, k)}"></i><span>${esc(label(n.m))}</span><b>${me ? '你 You' : t.length ? t[0] : '问一问'}</b><small>${me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'}</small></button>`; });
+  function treeHTML(ho, hi, ed){ const ns = treeNodes(ho), S = ed ? null : seat; let h = '<div class="f-tree' + (ed ? ' ed' : '') + '" data-tree="' + hi + '"><svg aria-hidden="true"></svg>';
+    ns.forEach((n, i) => { if(n.root){ const t = S ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(x => pinyin(x) && x.length <= 4);
+        h += `<button type="button" class="tn root${S ? '' : ' me'}" data-i="0"><i style="background-image:${face(fam.ph, null, fam.s)}"></i><span>${esc(fam.me || (shared ? 'Sender' : 'Me'))}</span><b>${S ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'}</b><small>${S && ok ? pinyin(t[0]) : ''}</small></button>`; return; }
+      const k = keysOf(n.p), t = ed ? lookup(k, fam.s).fwd.slice(0,2) : titleFor(n.m), me = (!ed && isSeat(hi, n.mi)) || t[0] === '自己';
+      h += `<button type="button" class="tn${me ? ' me' : ''}" data-i="${i}"><i style="background-image:${face(n.m.ph, k)}"></i><span>${esc(label(n.m))}</span><b>${me ? '你 You' : t.length ? t[0] : '问一问'}</b><small>${me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'}</small>${ed ? '<s class="tx" aria-label="Remove">×</s>' : ''}</button>`; });
     return h + '</div>'; }
-  function wireTree(el){ const hi = +el.dataset.tree, ho = fam.h[hi], ns = treeNodes(ho), btn = [...el.querySelectorAll('.tn')], svg = el.querySelector('svg'); let W = 0, H = 0;
+  function wireTree(el, ho0, ed){ const hi = +el.dataset.tree, ho = ho0 || fam.h[hi], ns = treeNodes(ho), btn = [...el.querySelectorAll('.tn')], svg = el.querySelector('svg'); let W = 0, H = 0;
     function lay(){ W = el.clientWidth; if(!W) return; const gens = uniq(ns.map(n => n.gen)).sort((a, b) => b - a), cap = Math.max(2, Math.floor(W / (NW + 2))); let y = 10;
-      gens.forEach(gv => { const row = ns.filter(n => n.gen === gv).sort((a, b) => (a.root ? -1 : b.root ? 1 : 0) || String(a.p.join('')).localeCompare(String(b.p.join(''))));
-        if(gv === 0 && row[0].root && row.length > 2){ const r = row.shift(); row.splice(Math.floor(row.length / 2), 0, r); }     /* you stand in the middle of your own generation */
+      const side = n => n.root ? 2 : n.p[0] === 0 ? 0 : n.p[0] === 1 ? 4 : n.p[0] === 6 || n.p[0] === 7 ? 3 : n.p[0] > 7 ? 2.5 : 1;
+      gens.forEach(gv => { const row = ns.filter(n => n.gen === gv).sort((a, b) => side(a) - side(b) || String(a.p.join('')).localeCompare(String(b.p.join(''))));
         for(let s = 0; s < row.length; s += cap){ const part = row.slice(s, s + cap); part.forEach((n, i) => { n.ax = W * (i + 1) / (part.length + 1); n.ay = y; }); y += RH; } });
       ns.forEach(n => { const sx = n.root ? ho.rx : n.m.x, sy = n.root ? ho.ry : n.m.y; n.x = sx != null ? Math.min(W - NW / 2, Math.max(NW / 2, sx * W)) : n.ax; n.y = sy != null ? Math.max(0, sy) : n.ay; });
       H = Math.max(y, Math.max.apply(null, ns.map(n => n.y)) + RH) + 6; el.style.height = H + 'px'; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
@@ -104,11 +106,12 @@
     function lines(){ svg.innerHTML = ns.filter(n => n.up).map(n => { const a = n.up, ax = a.x, ay = a.y + 32, bx = n.x, by = n.y + 32, mid = (ay + by) / 2;
       return '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + (Math.abs(ay - by) < 40 ? ' L' : ' C' + ax.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + mid.toFixed(1) + ' ') + bx.toFixed(1) + ' ' + by.toFixed(1) + '"/>'; }).join(''); }
     btn.forEach((b, i) => { const n = ns[i]; let d = null;
-      b.addEventListener('pointerdown', e => { d = {x:e.clientX, y:e.clientY, nx:n.x, ny:n.y, moved:false}; try{ b.setPointerCapture(e.pointerId); }catch(x){} });
+      b.addEventListener('pointerdown', e => { d = {x:e.clientX, y:e.clientY, nx:n.x, ny:n.y, moved:false, del:!!(e.target.closest && e.target.closest('.tx'))}; try{ b.setPointerCapture(e.pointerId); }catch(x){} });
       b.addEventListener('pointermove', e => { if(!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if(!d.moved && Math.hypot(dx, dy) < 7) return; d.moved = true; b.classList.add('drag');
         n.x = Math.min(W - NW / 2, Math.max(NW / 2, d.nx + dx)); n.y = Math.min(H - RH + 20, Math.max(0, d.ny + dy)); b.style.left = (n.x - NW / 2) + 'px'; b.style.top = n.y + 'px'; lines(); });
-      const up = e => { if(!d) return; const moved = d.moved; d = null; b.classList.remove('drag');
-        if(moved){ if(n.root){ ho.rx = n.x / W; ho.ry = n.y; } else { n.m.x = n.x / W; n.m.y = n.y; } clack(); save(); lay(); if(!el.parentNode.querySelector('[data-tidy]')) draw(); }
+      const up = e => { if(!d) return; const moved = d.moved, del = d.del; d = null; b.classList.remove('drag');
+        if(moved){ if(n.root){ ho.rx = n.x / W; ho.ry = n.y; } else { n.m.x = n.x / W; n.m.y = n.y; } clack(); if(ed){ lay(); return; } save(); lay(); if(!el.parentNode.querySelector('[data-tidy]')) draw(); }
+        else if(ed){ if(del && !n.root && e.type === 'pointerup') ed.del(n.mi); }
         else if(!shared && e.type === 'pointerup') personSheet(hi, n.root ? -1 : n.mi); };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('click', e => e.preventDefault()); });
     lay(); addEventListener('resize', () => { if(el.isConnected) lay(); }); }
@@ -151,7 +154,7 @@
     const ho = fam.h[hi]; if(!ho || !ho.m.length) return; toast('Making your cheat sheet');
     const rows = ho.m.map((m, mi) => { const t = titleFor(m), me = isSeat(hi, mi) || t[0] === '自己';
       return me ? {n:label(m), cn:'你', sub:'You'} : t.length ? {n:label(m), cn:t.join(' · '), sub:[t.map(pinyin).filter(Boolean).join(' · '), uniq(t.map(gloss).filter(Boolean)).join(' · ')].filter(Boolean).join('   ')} : {n:label(m), cn:'问一问', sub:'wèn yī wèn   ask the family'}; });
-    try{ await Promise.all([document.fonts.load('900 60px "Noto Serif SC"', rows.map(r => r.cn).join('') + '拜年见面礼先叫人后吃饼初一二三'), document.fonts.load('700 40px Inter'), document.fonts.load('500 40px Inter')]); }catch(e){}
+    try{ await Promise.all([document.fonts.load('900 60px "Noto Serif SC"', rows.map(r => r.cn).join('') + '拜年见面礼先拜年再吃饼初一二三'), document.fonts.load('700 40px Inter'), document.fonts.load('500 40px Inter')]); }catch(e){}
     const W = 1080, R = 118, TOP = 430, H = Math.max(1350, TOP + rows.length * R + 300), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     const [logo, flower] = await Promise.all([loadImg('assets/mlb-logo.png'), loadImg('assets/flower.png')]);
     const rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
@@ -160,7 +163,7 @@
     x.fillStyle = '#FFF7E6'; x.fillRect(0, 0, W, H);
     x.fillStyle = '#E5AC3E'; x.fillRect(0, 0, W, 26); for(let i = 0; i < 18; i++){ x.beginPath(); x.arc(30 + i * 60, 26, 30, 0, Math.PI); x.fill(); }
     x.textAlign = 'center'; x.fillStyle = '#16324A'; x.font = '700 24px Inter'; sp('MDM LING BAKERY  ·  CHINESE NEW YEAR 2027', W / 2, 118, 6);
-    x.fillStyle = '#E3372A'; x.font = '900 60px "Noto Serif SC"'; sp('先叫人，后吃饼', W / 2, 196, 6);
+    x.fillStyle = '#E3372A'; x.font = '900 60px "Noto Serif SC"'; sp('先拜年，再吃饼', W / 2, 196, 6);
     x.fillStyle = '#16324A'; fit(ho.n, '700 #px Inter', W - 160, 66); x.fillText(ho.n, W / 2, 300);
     const who = seat ? label(fam.h[seat.h].m[seat.m]) : (fam.me || '');
     x.fillStyle = '#4E3C37'; x.font = '500 30px Inter'; x.fillText([HOUSE_WHEN[ho.w], who ? 'what ' + who + ' calls everyone' : 'what to call everyone'].filter(Boolean).join('  ·  ').slice(0, 60), W / 2, 356);
@@ -202,14 +205,14 @@
   window.famPhotoMenu = done => pickPhoto(false, done);
   function editHouse(hi){
     const isNew = hi < 0; const ho = isNew ? {n:'', w:fam.h.length ? 1 : 0, g:'', m:[]} : JSON.parse(JSON.stringify(fam.h[hi]));
-    let adding = null;   /* the path being built for a new person */
+    let adding = null, fresh = -1;   /* adding: the path being built for a new person. fresh: the person just added, so their face can pop into the tree */
     const paint = () => {
       let h = `<div class="mhead"><h3>${isNew ? 'Add a house' : 'Edit this house'}</h3><button class="link" id="h-x">Cancel</button></div>`;
       if(isNew && !fam.h.length) h += `<div class="two"><label class="fld"><span>Your family</span><input id="h-fam" maxlength="30" placeholder="The Tan family" value="${esc(fam.n)}" autocomplete="off"></label><label class="fld"><span>Your name</span><input id="h-me" maxlength="24" placeholder="Mei Ling" value="${esc(fam.me || '')}" autocomplete="off"></label></div>`;
       h += `<label class="fld"><span>Whose house</span><input id="h-n" maxlength="30" placeholder="Ah Ma's house" value="${esc(ho.n)}" autocomplete="off"></label>
         <div class="chips" id="h-names">${HOUSE_NAMES.map(n => '<button type="button">' + n + '</button>').join('')}</div>
         <div class="fld"><span>When you visit</span></div><div class="chips pick" id="h-when">${HOUSE_WHEN.map((w,i) => '<button type="button" aria-pressed="' + (ho.w === i) + '">' + w + '</button>').join('')}</div>
-        <div class="fld"><span>Who's there</span></div><ul class="mlist">${ho.m.map((m,i) => '<li><i class="mface" style="background-image:' + face(m.ph, keysOf(m.p)) + '"></i><span>' + esc(label(m)) + '</span>' + tcell(lookup(keysOf(m.p), fam.s).fwd) + '<button class="del" data-del="' + i + '" aria-label="Remove">×</button></li>').join('')}</ul>`;
+        <div class="fld"><span>Who's there</span></div>${treeHTML(ho, -1, true)}<p class="t-tip ed">${ho.m.length ? 'Your family tree so far. Drag anyone to move them, tap × to take someone out.' : 'Your family tree starts with you. Add the first person below and watch it grow.'}</p>`;
       if(adding){
         const p = keysOf(adding.p), t = p.length ? tcell(lookup(p, fam.s).fwd) : '';
         h += `<div class="adder"><div class="astep"><b>1</b>Who is it</div>
@@ -224,6 +227,8 @@
         <div class="mbtns${isNew ? '' : ' two'}">${isNew ? '' : '<button type="button" class="btn line" id="h-del">Remove</button>'}<button type="button" class="btn" id="h-ok">${isNew ? 'Create The House' : 'Save This House'}</button></div>`;
       }
       const m = modal(h), sh = m.querySelector('.msheet'); m.classList.add('on');
+      const tr = sh.querySelector('.f-tree'); wireTree(tr, ho, {del: mi => { keep(); const y = sh.scrollTop; ho.m.splice(mi, 1); pip(420); paint(); $('#modal .msheet').scrollTop = y; }});
+      if(fresh >= 0){ const nb = tr.querySelectorAll('.tn')[fresh + 1]; if(nb) nb.classList.add('pop'); sh.scrollTop = Math.max(0, tr.offsetTop - 64); fresh = -1; }
       const keep = () => { const n = $('#h-n'); if(n) ho.n = n.value.trim(); const f = $('#h-fam'); if(f) fam.n = f.value.trim(); const me = $('#h-me'); if(me) fam.me = me.value.trim(); const a = $('#a-n'); if(a && adding) adding.n = a.value.trim(); };
       $('#h-x').onclick = closeModal;
       $$('#h-names button').forEach(b => b.onclick = () => { $('#h-n').value = b.textContent; pip(600); });
@@ -234,7 +239,7 @@
         const un = $('#a-undo'); if(un) un.onclick = () => { keep(); adding.p.pop(); paint(); };
         $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); adding.ph = v; paint(); });
         $('#a-x').onclick = () => { keep(); adding = null; paint(); };
-        $('#a-ok').onclick = () => { keep(); ho.m.push(adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n}); adding = null; chime(); paint(); };
+        $('#a-ok').onclick = () => { keep(); ho.m.push(adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n}); adding = null; fresh = ho.m.length - 1; chime(); paint(); };
         sh.scrollTop = sh.scrollHeight;
       }else{
         $('#h-addm').onclick = () => { keep(); adding = {p:[], n:'', ph:''}; paint(); };

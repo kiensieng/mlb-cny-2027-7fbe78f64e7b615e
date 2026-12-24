@@ -20,7 +20,7 @@ function setHouse(i, scroll){
   i = Math.max(0, Math.min(HOUSES.length - 1, i)); const h = HOUSES[i], changed = i !== cur; cur = i;
   $('#h-cn').textContent = h.cn; $('#h-en').textContent = h.en; $('#h-line').textContent = h.line;
   $$('#dots button').forEach((b,n) => b.setAttribute('aria-selected', n === i));
-  $('#prev').disabled = i === 0; $('#next').disabled = i === HOUSES.length - 1; $('#doorno').textContent = 'Door ' + (i + 1) + ' of ' + HOUSES.length + (i < HOUSES.length - 1 ? ' · swipe for the next' : '');
+  $('#prev').disabled = i === 0; $('#next').disabled = i === HOUSES.length - 1; $('#doorno').textContent = 'Door ' + (i + 1) + ' of ' + HOUSES.length;
   if(scroll){ const tr = $('#track'); tr.scrollTo({left: i * tr.clientWidth, behavior: still() ? 'auto' : 'smooth'}); }
   if(changed){ const p = $('.intro .bottom'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); pip(520 + i * 40); }
 }
@@ -127,9 +127,12 @@ document.addEventListener('click', e => { if(e.target.closest('[data-street]')){
   $('#mute').onclick = () => { muted = !muted; store.set('muted', muted); $('#mute').setAttribute('aria-pressed', muted); if(muted) themeOff(); else { audio(); pip(700); if(atHome()) themeOn(.3); } };
   /* the theme tries to start the moment the home page loads (20 Dec 2026). Most phones and browsers refuse sound until the visitor has touched the page,
      so when the try is refused it starts on the very first touch, key or click anywhere, whichever comes first */
-  const wake = e => { if((e && e.target && e.target.closest && e.target.closest('#mute')) || !atHome() || muted) return; audio(); themeOn(.3);
-    if(ac && ac.state === 'running') ['pointerdown','touchend','click','keydown'].forEach(n => document.removeEventListener(n, wake, true)); };
-  ['pointerdown','touchend','click','keydown'].forEach(n => document.addEventListener(n, wake, true));
+  /* this listener stays for the whole visit (24 Dec 2026). It used to remove itself once the music had started, so after a switch to another app
+     and back, when the phone had paused the sound, nothing ever woke it again. Now every touch brings the sound back, and at home the theme with it. */
+  const wake = e => { if(muted) return; soundBack();
+    if((e && e.target && e.target.closest && e.target.closest('#mute')) || !atHome()) return;
+    if(!ac || !theme){ audio(); themeOn(themeWant || .3); } };
+  ['pointerdown','touchend','click','keydown'].forEach(n => document.addEventListener(n, wake, {capture:true, passive:true}));
   if(!muted && !/^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|leap)/.test(location.hash.slice(1))){ audio(); themeOn(.3); }
   const st = $('#stage'), hash = location.hash.slice(1), deep = /^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|leap)/.test(hash);
   /* a shared link goes straight to its room, with no opening in the way */

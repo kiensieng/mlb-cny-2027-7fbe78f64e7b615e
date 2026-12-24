@@ -110,21 +110,26 @@ const allowed = (k, path) => { const last = path[path.length-1]; return !(last &
 /* ---------- sound, made in code, only after a tap ---------- */
 let ac = null, muted = false;
 const SFX = {}; let sfxAsked = false;
-function audio(){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }catch(e){ ac = null; return; }
+function audio(){ try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state !== 'running'){ const r = ac.resume(); if(r && r.catch) r.catch(() => {}); } }catch(e){ ac = null; return; }
   if(sfxAsked) return; sfxAsked = true;
-  ['knock','tile','gong','packet','print','drop','coin','drums','door','shutter','crackers'].forEach(n => { try{ fetch('assets/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {}); }catch(e){} }); }
+  ['knock','tile','gong','packet','print','drop','coin','drums','door','shutter','crackers','bleat1','bleat2','bleat3'].forEach(n => { try{ fetch('assets/sfx/' + n + '.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { SFX[n] = buf; }).catch(() => {}); }catch(e){} }); }
 /* play a sampled sound; false when it is not loaded, so the caller can fall back to the code-made one */
 function sfx(n, vol, at, rate){ if(!ac || muted || !SFX[n]) return false; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = SFX[n]; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g).connect(ac.destination); s.start(ac.currentTime + (at || 0)); SFXON[n] = s; return true; }
 const SFXON = {}; function sfxStop(n){ try{ SFXON[n] && SFXON[n].stop(); }catch(e){} SFXON[n] = null; }
 /* the home screen theme (20 Dec 2026): bamboo flute and guzheng under the street. Starts with the first tap (phones allow nothing before it),
    fades out on a knock, comes back a little softer when the visitor returns to the street, pauses when the phone is locked */
-let THEME = null, themeAsked = false, theme = null, themeWant = 0;
+let THEME = null, themeAsked = false, theme = null, themeWant = 0, themeTries = 0;
 function themeOn(level){ themeWant = level || .3; if(!ac || muted) return;
-  if(!THEME){ if(!themeAsked){ themeAsked = true; fetch('assets/sfx/theme.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { THEME = buf; if(themeWant) themeOn(themeWant); }).catch(() => {}); } return; }
+  if(!THEME){ if(!themeAsked){ themeAsked = true; fetch('assets/sfx/theme.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { THEME = buf; if(themeWant) themeOn(themeWant); })
+      /* a dropped connection must not silence the page for good (24 Dec 2026): ask again, a little later each time */
+      .catch(() => { themeAsked = false; if(++themeTries < 5) setTimeout(() => { if(themeWant) themeOn(themeWant); }, 1500 * themeTries); }); } return; }
   if(!theme){ const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = THEME; s.loop = true; s.loopStart = .06; s.loopEnd = THEME.duration - .06; g.gain.value = 0; s.connect(g).connect(ac.destination); s.start(); theme = {s, g}; }
   try{ theme.g.gain.cancelScheduledValues(ac.currentTime); theme.g.gain.setTargetAtTime(themeWant, ac.currentTime, 1.1); }catch(e){} }
 function themeOff(){ themeWant = 0; if(!theme) return; const t = theme; theme = null; try{ t.g.gain.cancelScheduledValues(ac.currentTime); t.g.gain.setTargetAtTime(0, ac.currentTime, .3); t.s.stop(ac.currentTime + 1.6); }catch(e){} }
-document.addEventListener('visibilitychange', () => { if(!ac) return; if(document.hidden) ac.suspend(); else if(!muted) ac.resume(); });
+/* coming back from another app, a call or a locked screen: phones leave the sound paused until the next touch, so every touch checks it (see wake in street.js) */
+const soundBack = () => { if(!ac || muted || document.hidden || ac.state === 'running') return; try{ const r = ac.resume(); if(r && r.catch) r.catch(() => {}); }catch(e){} };
+document.addEventListener('visibilitychange', () => { if(!ac) return; if(document.hidden){ try{ ac.suspend(); }catch(e){} } else soundBack(); });
+addEventListener('pageshow', soundBack); addEventListener('focus', soundBack);
 function tone(f, at, dur, type, vol, to){ if(!ac || muted) return; const t = ac.currentTime + (at||0), o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if(to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(vol || .08, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02); }

@@ -366,13 +366,11 @@ const GIVEAWAY = {
   max: WAYS.reduce((n, w) => n + w.n, 0), ways: WAYS,
   announce: RN.drawnOn,   /* the day the winning number is shown, e.g. 'Friday 8 January'. Left empty until the draw day is set. */
   how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That is 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is 1 chance.', 'Make a house list with three people or more. That is 2 more chances, and it counts again every week.'],
-  terms: ['Four weekly lucky draws. Each opens on a Tuesday at 12 noon and closes the following Monday at 11.59pm (Singapore time), from 29 December 2026 to 25 January 2027. Winning ticket numbers are shown on 5, 12, 19 and 26 January at 12 noon.',
-    'One ticket number per person for the whole New Year, by mobile number and email. You get it the first time you put your name down, and it stays yours for every draw.',
-    'Each week your ticket can earn up to three chances in that week\'s draw: one for playing the game of the week, two for a house list with three people or more. A ticket with three chances is in that draw three times. Chances for a week have to be earned in that week: a house list you have already made counts again, and the game of the week has to be played again.',
-    'The grand draw follows the four weeks. It closes on Tuesday 9 February 2027 at 11.59pm, and every chance a ticket has collected since week 1 counts in it. From 26 January to 9 February a ticket can earn up to ten more chances: one for each of the five games, one for a round of Shout It Out, one for a picture in the Family Photo booth, one for opening the Lo Hei guide, and two for a house list with three people or more. A new visitor can still get a ticket number in that time.',
-    'One weekly prize per person. Once a ticket has won a weekly draw, it is left out of the later weekly draws. A weekly winner can still win the grand prize.',
-    'The winning ticket number is shown in a short draw film on Mdm Ling Bakery\'s social pages. No name is shown. We also contact the holder on the email or mobile number they entered with. Each entry needs a name, a Singapore mobile number and an email.',
-    'The holder has 3 days to reply. After that the prize goes to a reserve ticket drawn at the same time.',
-    'To win, you must be following @mdmlingbakery on Instagram or Mdm Ling Bakery on Facebook when the draw is made. We check before the gift is given.',
-    'Open to Singapore residents only.', 'Prizes cannot be exchanged for cash.', 'Mdm Ling Bakery reserves the right to amend or interpret the giveaway and its terms.'].filter(Boolean)
+  terms: ['Four weekly draws, each open from Tuesday 12 noon to the next Monday 11.59pm, from 29 December 2026 to 25 January 2027. The grand draw follows and closes on 9 February 2027.',
+    'One ticket number per person, by mobile number and email. It stays yours for every draw.',
+    'Every chance puts your ticket in the draw one more time. Chances for a week have to be earned in that week.',
+    'One weekly prize per person. A weekly winner can still win the grand prize.',
+    'We show the winning ticket number on our social pages and contact the winner by email or mobile. The winner has 3 days to reply, or the prize goes to another ticket.',
+    'Winners must follow @mdmlingbakery on Instagram or Mdm Ling Bakery on Facebook.',
+    'Open to Singapore residents only. Prizes cannot be exchanged for cash. Mdm Ling Bakery reserves the right to amend or interpret the giveaway and its terms.'].filter(Boolean)
 };

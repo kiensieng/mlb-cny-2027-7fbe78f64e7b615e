@@ -1090,3 +1090,41 @@ a.hear{text-decoration:none;display:inline-block}
 
 .e-how.many li{padding:3px 0;font-size:13px}.e-how.many{margin:8px 0 10px}
 .ps-rel{margin:4px 0 10px}.ps-rel .apath{margin-bottom:8px}
+
+/* ---------- 24 Dec 2026: fixes from Kien's phone test ---------- */
+/* the door counter is short and sits clear of the All Doors button and the sound button */
+.doorno{margin-left:auto;margin-right:auto;width:max-content;max-width:calc(100% - 200px);white-space:nowrap}
+/* the lucky draw badge stays still */
+.drawchip.wait{animation:none}
+/* the guide's starting panel: how the page works, in three steps */
+.empty .howto{list-style:none;margin:2px auto 0;padding:0;max-width:340px;display:grid;gap:7px;text-align:left}
+.empty .howto li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.35;font-weight:500;color:#FFF3D6}
+.empty .howto li>b{flex:none;width:20px;height:20px;border-radius:50%;background:#FFDF9A;color:#B32418;font:700 11.5px/20px Inter,sans-serif;text-align:center}
+.empty .howto strong{font-weight:700;color:#fff}
+@media (max-height:740px){.empty .howto{gap:5px}.empty .howto li{font-size:12px;line-height:1.3}.empty .kick{margin-bottom:4px}}
+/* At The Door: the doorway now takes its size from the room left for it, so it can never grow over the progress bar above or the line below */
+#room-door .doorway{position:relative;min-height:150px;padding-top:0}
+#room-door .doorway>.arch{position:absolute;left:50%;top:22px;bottom:0;margin:auto 0 0;width:auto;height:auto;max-height:330px;max-width:74%;aspect-ratio:.72;transform:translateX(-50%)}
+#room-door .dr-bub{top:26px}
+@media (max-height:700px){#room-door .doorway>.arch{top:18px}#room-door .dr-tag em{display:none}}
+/* Who's At The House: a small family tree in place of the plain door */
+.f-pre{position:relative;width:280px;height:150px;margin:0 auto 16px}
+.f-pre svg{position:absolute;inset:0;width:100%;height:100%}
+.f-pre path{fill:none;stroke:var(--mustard);stroke-width:2.5;stroke-linecap:round}
+.f-pre span{position:absolute;width:64px;margin-left:-32px;display:flex;flex-direction:column;align-items:center}
+.f-pre i{display:block;width:48px;height:48px;border-radius:50%;background:#F6E7C6 center top/cover no-repeat;box-shadow:0 0 0 3px #FFFDF7,0 0 0 4.5px var(--mustard),0 5px 10px rgba(22,50,74,.18)}
+.f-pre b{margin-top:6px;font-family:'Noto Serif SC',serif;font-weight:900;font-size:14px;line-height:1;color:var(--red);white-space:nowrap}
+.f-pre .me i{box-shadow:0 0 0 3px #FFFDF7,0 0 0 5px var(--teal),0 5px 10px rgba(22,50,74,.18)}
+.f-pre .me b{font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;color:var(--teal)}
+.f-pre .p0{left:140px;top:2px}.f-pre .p0 b{position:absolute;left:62px;top:16px;margin:0}
+.f-pre .p1{left:52px;top:82px}.f-pre .p2{left:140px;top:82px}.f-pre .p3{left:228px;top:82px}
+/* the family tree inside the add-a-house sheet */
+.msheet .f-tree{border:1px solid rgba(22,50,74,.09);border-radius:14px}
+.msheet .t-tip.ed{padding:7px 8px 4px}
+.tn .tx{position:absolute;right:3px;top:-5px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--red);font:700 15px/21px Inter,sans-serif;text-align:center;text-decoration:none;box-shadow:0 0 0 1.5px rgba(227,55,42,.45),0 2px 5px rgba(22,50,74,.2)}
+.tn .tx::before{content:"";position:absolute;inset:-9px}
+.tn.pop{animation:tnpop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tnpop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tn.pop{animation:none}}
+@media (max-width:350px){.doorno{margin-right:44px;font-size:9px}.menubtn{padding:8px 10px 8px 27px;font-size:9.5px}}
+@media (max-height:660px){#room-door .dr-game.done .dr-tag{display:none}}

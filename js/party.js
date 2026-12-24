@@ -5,16 +5,13 @@
    ============================================================ */
 (function(){
   const SECONDS = 60;
-  const SEEN = ['Mandarin oranges', 'A red packet', 'Lion dance', 'Pineapple tarts', 'Firecrackers', 'Reunion dinner', 'Tossing yu sheng', 'Steamboat', 'Love letters', 'Spring cleaning',
-    'New clothes', 'Red lanterns', 'Kueh bangkit', 'Pussy willow', 'The snack tray', 'The God of Fortune', 'Couplets on the door', 'Nian gao', 'Peanut cookies', 'The big drum',
-    'Queueing for new notes', "Auntie asking when you're getting married", 'Falling asleep after lunch', 'Counting red packet money', 'Too full for one more cookie', 'Sweeping the floor',
-    "The whole family photo", 'A goat', 'Bak kwa', 'A game of mahjong', 'Carrying gifts up the stairs', 'Peeling an orange',
-    'Giving two oranges', 'Taking a red packet with both hands', 'Sparklers', 'The lion plucking the greens', 'The Chinatown light up', 'The Chingay parade', 'Kueh lapis', 'Kueh bahulu',
-    'Prawn rolls', 'Arrowhead chips', 'Cracking melon seeds', 'Abalone', 'Pen cai', 'A whole steamed fish', 'Dumplings', 'Longevity noodles', 'A new haircut', 'New shoes', 'A cheongsam',
-    'Peach blossom', 'A kumquat tree', 'The fortune character hung upside down', 'The twelve zodiac animals', 'A traffic jam on the way to visit', 'Shouting huat ah', 'Staying up past midnight',
-    'Playing cards with the cousins', 'Uncle asleep on the sofa', 'Hiding the broom', 'Cousins comparing red packets', 'Grandma cooking for twenty', 'Shoes piled up at the door',
-    'Queueing for bak kwa', 'New Year songs on repeat', 'Shuffling mahjong tiles', 'A second helping of yu sheng', 'Washing up after reunion dinner', 'Folding red packets', 'A lucky draw',
-    'The God of Fortune giving out sweets', 'Visiting three houses in one day', 'Calling everyone to the table'];
+  /* every card has to be easy to act out with no words (Kien, 24 Dec 2026): things you can mime in a few seconds, nothing that needs explaining */
+  const SEEN = ['Mandarin oranges', 'A red packet', 'Lion dance', 'Firecrackers', 'Tossing yu sheng', 'Steamboat', 'Spring cleaning', 'Red lanterns', 'The God of Fortune', 'Beating the drum', 'Clashing the cymbals',
+    'Eating a pineapple tart', 'Opening a cookie tin', 'Peeling an orange', 'Giving two oranges', 'Receiving a red packet', 'Counting red packet money', 'Cracking melon seeds', 'Slurping noodles', 'Making dumplings',
+    'Using chopsticks', 'Pouring tea', 'Too full to eat more', 'Sweeping the floor', 'Washing the dishes', 'Grandma cooking', 'Hanging a lantern', 'Trying on new clothes', 'New shoes', 'A new haircut', 'Wearing a cheongsam',
+    'Playing mahjong', 'Playing cards', 'Sparklers', 'Watching fireworks', 'Taking a family photo', 'Taking a selfie', 'Singing a New Year song', 'Shouting huat ah',
+    'Falling asleep after lunch', 'Uncle asleep on the sofa', 'Staying up past midnight', 'A traffic jam', 'Queueing', 'Ringing the doorbell', 'Taking off your shoes', 'Carrying a heavy hamper', 'Bowing to the elders',
+    'Hugging grandma', 'Waving goodbye', 'A crying baby', 'Hiding from the aunties', 'A goat', 'A dragon', 'A tiger', 'A rabbit', 'A horse', 'A monkey', 'A rooster', 'A snake', 'A fish'];
   /* extra greetings for the game only (the Say room keeps its shorter, sorted list). Common four character New Year wishes. */
   const HEARD = [['大吉大利','dà jí dà lì','Great luck and great profit'],['财源广进','cái yuán guǎng jìn','May wealth flow in from every side'],['龙马精神','lóng mǎ jīng shén','The vigour of a dragon and a horse'],
     ['学业进步','xué yè jìn bù','Progress in your studies'],['生意兴隆','shēng yì xīng lóng','A thriving business'],['笑口常开','xiào kǒu cháng kāi','May you always be smiling'],['花开富贵','huā kāi fù guì','Blossoms that bring wealth and honour'],
