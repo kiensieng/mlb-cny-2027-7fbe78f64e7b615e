@@ -225,14 +225,20 @@
     const ID = 'leap', G = gameOf(ID), GRAV = 2300, NOTES = [392, 440, 523, 587, 659, 784, 659, 587, 523, 440, 392, 523];
     const RANKS = [{min:0, cn:'小羊', en:'Kid Goat'}, {min:150, cn:'跳跳羊', en:'Spring Goat'}, {min:400, cn:'领头羊', en:'Lead Goat'}, {min:800, cn:'喜气洋洋', en:'Joy All Round'}];
     /* w, h: what the goat has to clear. vw: how wide the drawing is shown. */
-    const KIND = {fence:{w:52, h:38, vw:62}, bush:{w:42, h:38, vw:56}, gifts:{w:42, h:40, vw:54}, kumquat:{w:28, h:56, vw:44}, gate:{w:48, h:62, vw:58}, puddle:{w:76, h:0, vw:92}};
+    const KIND = {fence:{w:52, h:38, vw:62}, bush:{w:42, h:38, vw:56}, gifts:{w:42, h:40, vw:54}, kumquat:{w:28, h:56, vw:44}, gate:{w:48, h:62, vw:58}, puddle:{w:76, h:0, vw:92},
+      /* tall: one jump tops out near 113, so these need the second hop (Kien, 24 Dec 2026) */
+      tins:{w:44, h:124, vw:70, tall:1}, post:{w:40, h:124, vw:70, tall:1}, crates:{w:52, h:121, vw:84, tall:1}};
+    /* lucky pick-ups. gold: shine and run through anything. magnet: red packets fly to the goat. bang: clears the road ahead. */
+    const ITEM = {ingot:{vw:34, say:'Golden goat. Nothing can stop you'}, mandarin:{vw:28, say:'Lucky orange. Red packets come to you'}, cracker:{vw:22, say:'Bang. The road is clear'}}, GOLD = 5, MAGNET = 8;
+    const tintOf = new Map(), shiny = (im, hue) => { if(!okIm(im)) return im; let c = tintOf.get(im); if(!c){ c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; tintOf.set(im, c); }
+      const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'hsla(' + hue + ',100%,64%,.4)'; x.fillRect(0, 0, c.width, c.height); return c; };
     const LP = {}, lpic = n => { if(!LP[n]){ LP[n] = new Image(); LP[n].src = 'assets/leap/' + n + (n === 'meadow' ? '.jpg' : '.webp'); } return LP[n]; };
-    const put = (im, x, y, w, rot) => { if(!okIm(im)) return; const h = w * im.naturalHeight / im.naturalWidth; if(rot){ g.save(); g.translate(x, y - h / 2); g.rotate(rot); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); } else g.drawImage(im, x - w / 2, y - h, w, h); };
+    const put = (im, x, y, w, rot) => { if(!im.getContext && !okIm(im)) return; const h = w * (im.naturalHeight || im.height) / (im.naturalWidth || im.width); if(rot){ g.save(); g.translate(x, y - h / 2); g.rotate(rot); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); } else g.drawImage(im, x - w / 2, y - h, w, h); };
     let cv, g, W = 0, H = 0, S = null, raf = 0, last = 0, over = true, bot = false, sim = false, simLog = null;
     function build(){
       R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
         startHTML(G, '<div class="gt-art lp-art"><i class="lp-ground"></i><img class="lp-f" src="assets/leap/fence.webp" alt=""><img class="lp-g1" src="assets/goat/leap.webp" alt=""><img class="lp-g2" src="assets/leap/run2.webp" alt=""><img class="lp-g3" src="assets/leap/run5.webp" alt=""><img class="lp-p" src="assets/goat/packet.webp" alt=""></div>',
-          'Year Of The Goat', 'One tap, one leap', 'Tap to jump the fences, bushes and puddles. Tap again in the air for a second hop. Every five red packets, another goat joins your herd.') + `
+          'Year Of The Goat', 'One tap, one leap', 'Tap to jump. Tap again in the air to clear the tall ones. Grab a gold ingot to shine and run through anything. Every five red packets, another goat joins your herd.') + `
         <div class="view gt-game" hidden>
           <div class="hud"><div class="lp-herd">Herd of 1</div><div class="pk"><i></i><b class="gt-pk">0</b></div></div>
           <div class="gt-stage"><canvas aria-label="The goat running"></canvas><p class="gt-tip">Tap anywhere to jump</p></div>
@@ -242,29 +248,43 @@
       const tap = e => { e.preventDefault(); jump(); }; cv.addEventListener('pointerdown', tap); q(ID, '.lp-j').addEventListener('pointerdown', tap);
       document.addEventListener('keydown', e => { if(over || !R(ID).classList.contains('on')) return; if(e.key === ' ' || e.key === 'ArrowUp'){ e.preventDefault(); jump(); } });
       addEventListener('resize', () => { if(cv && !over) [g, W, H] = fitCanvas(cv); }); ['leap','fall','packet'].forEach(gpic);
-      ['meadow','run1','run2','run3','run4','run5','run6','fence','bush','gifts','kumquat','gate','puddle','tuft'].forEach(lpic);
+      ['meadow','run1','run2','run3','run4','run5','run6','fence','bush','gifts','kumquat','gate','puddle','tuft','tins','post','crates','ingot','mandarin','cracker'].forEach(lpic);
     }
-    function fresh(){ S = {y:0, vy:0, air:0, dist:0, v:250, obs:[], pk:[], nextX:520, packets:0, herd:0, hist:[], t:0, note:0, dead:null, deadT:0, floats:[], puffs:[], started:false}; }
+    function fresh(){ S = {y:0, vy:0, air:0, dist:0, v:250, obs:[], pk:[], nextX:520, packets:0, herd:0, hist:[], t:0, note:0, dead:null, deadT:0, floats:[], puffs:[], started:false, items:[], nextItem:1500, gold:0, magnet:0, flash:0, talls:0, got:{}}; }
     function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
     function jump(){ if(over || !S || S.dead || S.air >= 2) return; audio(); S.vy = S.air ? 600 : 720; S.air++; S.started = true; if(!sim){ q(ID, '.gt-tip').hidden = true; const f = NOTES[S.note++ % NOTES.length] * (S.air === 2 ? 1.5 : 1); goatSay('jump', f); } }
     function spawn(){ const r = Math.random(), far = S.dist > 8000;
-      const type = r < .24 ? 'fence' : r < .44 ? 'bush' : r < .6 ? 'gifts' : r < .78 ? 'puddle' : r < .92 || !far ? 'kumquat' : 'gate', o = Object.assign({type}, KIND[type]);
+      const tall = S.dist > 2000 && Math.random() < (far ? .2 : .13);
+      const type = tall ? ['tins', 'post', 'crates'][Math.floor(Math.random() * 3)] : r < .24 ? 'fence' : r < .44 ? 'bush' : r < .6 ? 'gifts' : r < .78 ? 'puddle' : r < .92 || !far ? 'kumquat' : 'gate', o = Object.assign({type}, KIND[type]);
+      if(tall){ S.nextX += S.v * .3; if(S.talls++ < 2 && !sim) S.floats.push({t:-.2, s:'Tall one ahead. Tap twice', big:1}); }
       o.wx = S.nextX; S.obs.push(o); const p = Math.random();
       if(p < .55) S.pk.push({wx:o.wx + o.w / 2, y:o.type === 'puddle' ? 46 : o.h + 40}); else if(p < .8) S.pk.push({wx:o.wx - S.v * .4, y:30});
-      S.nextX += o.w + S.v * (.8 + Math.random() * .62); }
+      const gap = S.v * (.8 + Math.random() * .62 + (tall ? .3 : 0));
+      if(o.wx > S.nextItem){ const k = Math.random(), it = k < .36 ? 'ingot' : k < .7 ? 'mandarin' : 'cracker'; S.items.push({type:it, wx:o.wx + o.w + gap * .55, y:30}); S.nextItem = o.wx + 1900 + Math.random() * 1500; }
+      S.nextX += o.w + gap; }
+    function take(it){ it.got = 1; S.got[it.type] = (S.got[it.type] || 0) + 1;
+      if(it.type === 'ingot') S.gold = GOLD; else if(it.type === 'mandarin') S.magnet = MAGNET;
+      else { S.flash = .35; for(const o of S.obs) if(!o.safe && o.wx - S.dist < Math.max(W, 390)){ o.safe = 1; o.fly = o.fly || .001; } }
+      if(sim) return; S.floats.push({t:0, s:ITEM[it.type].say, big:1});
+      if(it.type === 'ingot') sfx('gong', .45); else if(it.type === 'cracker') sfx('crackers', .6); else coin(); }
     function die(why){ S.dead = why; S.deadT = 0; S.vy = 380; if(sim){ simLog.deaths[why] = (simLog.deaths[why] || 0) + 1; simLog.runs.push(Math.round(S.dist / 40)); fresh(); return; } buzz(); goatSay('sad'); }
     function update(dt){
       if(S.dead){ S.deadT += dt; S.vy -= GRAV * dt; S.y = Math.max(-200, S.y + S.vy * dt); if(S.deadT > 1 && !sim) end(); return; }
       S.t += dt; S.v = Math.min(500, 250 + S.dist * .012); S.dist += S.v * dt;
       S.vy -= GRAV * dt; S.y += S.vy * dt; if(S.y <= 0){ if(S.air && !sim) S.puffs.push({t:0, wx:S.dist}); S.y = 0; S.vy = 0; S.air = 0; }
+      S.gold = Math.max(0, S.gold - dt); S.magnet = Math.max(0, S.magnet - dt); S.flash = Math.max(0, S.flash - dt);
       S.hist.push({t:S.t, y:S.y}); while(S.hist.length && S.hist[0].t < S.t - 1.2) S.hist.shift();
       while(S.nextX < S.dist + W + 160) spawn();
-      while(S.obs.length && S.obs[0].wx + S.obs[0].w < S.dist - 140) S.obs.shift(); while(S.pk.length && S.pk[0].wx < S.dist - 140) S.pk.shift();
-      for(const o of S.obs){ const dx = Math.abs(o.wx + o.w / 2 - S.dist); if(o.type === 'puddle'){ if(dx < o.w / 2 - 8 && S.y < 3){ die('puddle'); return; } } else if(dx < o.w / 2 + 11 && S.y < o.h - 7){ die(o.type); return; } }
+      while(S.obs.length && S.obs[0].wx + S.obs[0].w < S.dist - 140) S.obs.shift(); while(S.pk.length && S.pk[0].wx < S.dist - 140) S.pk.shift(); while(S.items.length && S.items[0].wx < S.dist - 140) S.items.shift();
+      for(const it of S.items) if(!it.got && Math.abs(it.wx - S.dist) < 30 && Math.abs(it.y - (S.y + 26)) < 46) take(it);
+      if(S.magnet > 0) for(const p of S.pk){ const d = p.wx - S.dist; if(!p.got && d < 250 && d > -70){ const k = Math.min(1, dt * 7); p.wx -= d * k; p.y += (S.y + 26 - p.y) * k; } }
+      for(const o of S.obs){ if(o.fly) o.fly += dt; if(o.safe) continue; const dx = Math.abs(o.wx + o.w / 2 - S.dist), hit = o.type === 'puddle' ? dx < o.w / 2 - 8 && S.y < 3 : dx < o.w / 2 + 11 && S.y < o.h - 7;
+        if(S.gold > 0){ if(dx < o.w / 2 + 11){ o.safe = 1; if(hit && o.type !== 'puddle'){ o.fly = .001; if(!sim) clack(); } } continue; }      /* golden: whatever it touches is knocked away and can never hurt it, even after the shine wears off */
+        if(hit){ die(o.type); return; } }
       for(const p of S.pk){ if(!p.got && Math.abs(p.wx - S.dist) < 28 && Math.abs(p.y - (S.y + 26)) < 38){ p.got = 1; S.packets++; const h = Math.min(3, Math.floor(S.packets / 5));
         if(!sim){ coin(); q(ID, '.gt-pk').textContent = S.packets; if(h > S.herd){ goatSay('kid'); S.floats.push({t:0, s:'A goat joins the herd', big:1}); q(ID, '.lp-herd').textContent = 'Herd of ' + (h + 1); } } S.herd = h; } }
-      if(bot && S.y === 0){ const o = S.obs.find(o => o.wx + o.w > S.dist - 4); if(o){ const d = o.wx - S.dist; if(d < S.v * .15 + 8 && d > -o.w) jump(); } }
+      if(bot){ const o = S.obs.find(o => !o.safe && o.wx + o.w > S.dist - 4); if(o){ const d = o.wx - S.dist; if(S.y === 0){ if(d < S.v * (o.tall ? .34 : .15) + 8 && d > -o.w) jump(); } else if(o.tall && S.air === 1 && S.vy < 200 && d < S.v * .34 + 8) jump(); } }
     }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
     /* which gallop frame: the legs turn over with the ground covered, so the faster the run, the faster the legs */
@@ -288,26 +308,44 @@
       for(let x = -(S.dist * K % 210); x < W + 40; x += 210) put(lpic('tuft'), x + 30, GY + 44, 34);
       g.save(); g.translate(GX, GY); g.scale(K, K); g.translate(-GX, -GY);
       for(const o of S.obs){ const x = GX + (o.wx - S.dist) + o.w / 2; if(x > W + 80 || x < -180) continue;
-        if(o.type === 'puddle') put(lpic('puddle'), x, GY + 13, o.vw);
+        if(o.type === 'puddle'){ if(!o.fly) put(lpic('puddle'), x, GY + 13, o.vw); }
+        else if(o.fly){ const f = o.fly; if(f < 1.1){ g.globalAlpha = Math.max(0, 1 - f / 1.1); put(lpic(o.type), x + f * 260, GY + 5 - (f * 420 - f * f * 520), o.vw, f * 7); g.globalAlpha = 1; } }
         else { g.fillStyle = 'rgba(40,60,20,.16)'; g.beginPath(); g.ellipse(x, GY + 3, o.vw * .46, 4, 0, 0, 7); g.fill(); put(lpic(o.type), x, GY + 5, o.vw); } }
       for(const p of S.pk){ if(p.got) continue; const x = GX + (p.wx - S.dist), y = GY - p.y + Math.sin(now / 240 + p.wx) * 3; const gl = g.createRadialGradient(x, y - 12, 2, x, y - 12, 24); gl.addColorStop(0, 'rgba(255,225,140,.75)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); g.fillStyle = gl; g.fillRect(x - 24, y - 36, 48, 48); spr(g, 'packet', x, y, 22); }
+      for(const it of S.items){ if(it.got) continue; const x = GX + (it.wx - S.dist), y = GY - it.y + Math.sin(now / 200 + it.wx) * 4, r = 30; if(x > W + 60 || x < -60) continue;
+        const gl = g.createRadialGradient(x, y - 14, 2, x, y - 14, r); gl.addColorStop(0, 'rgba(255,240,170,.95)'); gl.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = gl; g.fillRect(x - r, y - 14 - r, r * 2, r * 2);
+        g.save(); g.translate(x, y - 14); g.rotate(now / 900); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.6; for(let i = 0; i < 4; i++){ g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, r * .62); g.lineTo(0, r * .86); g.stroke(); } g.restore();
+        put(lpic(it.type), x, y, ITEM[it.type].vw); }
       const tilt = vy => Math.max(-.22, Math.min(.26, -vy / 2600));
+      /* golden: every goat cycles through the rainbow and leaves a ribbon behind; it blinks in the last second so the end is no surprise */
+      const gold = S.gold > 0 && !S.dead && (S.gold > 1.2 || Math.floor(now / 110) % 2 === 0), hue = (now / 4) % 360, coat = im => gold ? shiny(im, hue) : im;
+      if(gold){ const cy = GY - S.y - 22; for(let i = 0; i < 6; i++){ g.fillStyle = 'hsla(' + ((hue + i * 55) % 360) + ',95%,62%,.55)'; g.fillRect(GX - 150 - S.herd * 30, cy - 15 + i * 5, 150 + S.herd * 30 - 12, 5); }
+        const hl = g.createRadialGradient(GX, cy, 6, GX, cy, 54); hl.addColorStop(0, 'hsla(' + hue + ',100%,80%,.75)'); hl.addColorStop(1, 'hsla(' + hue + ',100%,70%,0)'); g.fillStyle = hl; g.fillRect(GX - 54, cy - 54, 108, 108);
+        g.fillStyle = '#FFFDF0'; for(let i = 0; i < 7; i++){ const a = now / 300 + i * .9, rr = 30 + 10 * Math.sin(now / 170 + i * 2); g.beginPath(); g.arc(GX + Math.cos(a) * rr, cy + Math.sin(a) * rr * .8, 1.8 + (i % 2), 0, 7); g.fill(); } }
+      if(S.magnet > 0 && !S.dead){ const a = now / 260, cy = GY - S.y - 24; put(lpic('mandarin'), GX + Math.cos(a) * 34, cy + 9 + Math.sin(a) * 20, 13); put(lpic('mandarin'), GX - Math.cos(a) * 34, cy + 9 - Math.sin(a) * 20, 13); }
       for(let i = S.herd; i >= 1; i--){ const tt = S.t - i * .17, k = S.hist.findIndex(h => h.t >= tt), hs = S.hist[k], y = S.dead ? 0 : hs ? hs.y : 0, vy = k > 0 ? (hs.y - S.hist[k - 1].y) / Math.max(.001, hs.t - S.hist[k - 1].t) : 0, x = GX - i * 30;
         g.fillStyle = 'rgba(40,60,20,.16)'; g.beginPath(); g.ellipse(x, GY + 3, 13, 3, 0, 0, 7); g.fill();
-        if(y > 3) put(gpic('leap'), x, GY + 2 - y, 42, tilt(vy)); else put(lpic(stride(i * 37)), x, GY + 5, 47); }
+        if(y > 3) put(coat(gpic('leap')), x, GY + 2 - y, 42, tilt(vy)); else put(coat(lpic(stride(i * 37))), x, GY + 5, 47); }
       g.fillStyle = 'rgba(40,60,20,.2)'; g.beginPath(); g.ellipse(GX, GY + 3, 19 - Math.min(9, S.y / 12), 4, 0, 0, 7); g.fill();
       if(S.dead) put(gpic('fall'), GX, GY + 6 - Math.max(-30, S.y), 60, Math.min(1.4, S.deadT * 3));
-      else if(S.y > 3) put(gpic('leap'), GX, GY + 2 - S.y, 60, tilt(S.vy));
-      else put(lpic(S.started || S.dist > 0 ? stride(0) : 'run3'), GX, GY + 6, 68);
+      else if(S.y > 3) put(coat(gpic('leap')), GX, GY + 2 - S.y, 60, tilt(S.vy));
+      else put(coat(lpic(S.started || S.dist > 0 ? stride(0) : 'run3')), GX, GY + 6, 68);
       S.puffs = S.puffs.filter(p => (p.t += dt) < .4); S.puffs.forEach(p => { const k = p.t / .4, x = GX + (p.wx - S.dist); g.globalAlpha = (1 - k) * .6; g.fillStyle = '#FFF8E8'; [-1, 1].forEach(s => { g.beginPath(); g.arc(x + s * (10 + k * 14), GY + 2 - k * 6, 5, 0, 7); g.fill(); }); g.globalAlpha = 1; });
       g.restore();
-      S.floats = S.floats.filter(f => (f.t += dt) < 1.4); S.floats.forEach(f => { g.globalAlpha = Math.max(0, 1 - f.t / 1.4); g.textAlign = 'center'; g.font = '700 16px Inter, system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,250,235,.9)'; g.strokeText(f.s, W / 2, GY * .3 - f.t * 20); g.fillStyle = '#E3372A'; g.fillText(f.s, W / 2, GY * .3 - f.t * 20); g.globalAlpha = 1; });
+      if(S.flash > 0){ g.fillStyle = 'rgba(255,244,200,' + (S.flash / .35 * .7).toFixed(3) + ')'; g.fillRect(0, 0, W, H); }
+      /* what is switched on, and for how long: a small bar under the distance */
+      { const on = []; if(S.gold > 0) on.push(['GOLDEN GOAT', S.gold / GOLD, '#E8A21C']); if(S.magnet > 0) on.push(['LUCKY ORANGE', S.magnet / MAGNET, '#F0801E']);
+        const fs = Math.min(76, W * .19), y0 = Math.max(fs + 26, BG * .3) + 38; on.forEach((b, i) => { const y = y0 + i * 24, bw = 132, x = W / 2 - bw / 2; g.fillStyle = 'rgba(22,50,74,.5)'; g.fillRect(x - 2, y - 2, bw + 4, 18); g.fillStyle = b[2]; g.fillRect(x, y, bw * Math.max(0, b[1]), 14);
+          g.font = '700 9.5px Inter,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#FFF8E4'; g.fillText(b[0], W / 2, y + 10.5); }); }
+      S.floats = S.floats.filter(f => (f.t += dt) < 1.8); { const fs = Math.min(76, W * .19), y0 = Math.max(fs + 26, BG * .3) + 60 + ((S.gold > 0) + (S.magnet > 0)) * 24; let row = 0;
+        S.floats.forEach(f => { if(f.t < 0) return; const y = y0 + row++ * 24; g.globalAlpha = Math.max(0, Math.min(1, (1.8 - f.t) / .4)); g.textAlign = 'center'; g.font = '700 15px Inter, system-ui, sans-serif'; const tw = g.measureText(f.s).width + 22;
+          g.fillStyle = 'rgba(255,250,235,.92)'; g.fillRect(W / 2 - tw / 2, y - 16, tw, 22); g.fillStyle = '#E3372A'; g.fillText(f.s, W / 2, y); g.globalAlpha = 1; }); }
     }
-    const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats do not like getting wet.', gifts:'Right into the gift boxes.', kumquat:'The kumquat tree did not move.'};
+    const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats do not like getting wet.', gifts:'Right into the gift boxes.', kumquat:'The kumquat tree did not move.', tins:'The cookie tins were stacked too high for one hop.', post:'The lantern post needed a second hop.', crates:'A tower of oranges, and one goat.'};
     function end(){ over = true; cancelAnimationFrame(raf); const m = Math.floor(S.dist / 40), best = store.get('best.leap', 0) || 0, rk = rankOf(RANKS, m); if(m > best) store.set('best.leap', m);
       finish(ID, {n:S.packets, unit:S.packets === 1 ? 'red packet' : 'red packets', cn:rk.cn, en:rk.en, sum:(WHY[S.dead] || '') + ' You ran ' + m + ' metres with a herd of ' + (S.herd + 1) + '.' + (m > best && best ? ' A new best.' : best ? ' Your best is ' + Math.max(best, m) + '.' : '')}); }
     ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.leap', 0); if(b) q(ID, '.g-tick').textContent = 'Your best run: ' + b + ' metres. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
-      auto(on){ bot = on; }, state(){ return S ? {m:Math.floor(S.dist / 40), packets:S.packets, herd:S.herd, v:Math.round(S.v), obs:S.obs.length, pk:S.pk.length, dead:S.dead, y:Math.round(S.y), frame:stride(0), art:Object.keys(LP).filter(k => !okIm(LP[k]))} : null; },
-      soak(sec){ const keep = [S, bot, over, W]; sim = true; bot = true; simLog = {deaths:{}, runs:[]}; W = W || 390; fresh(); let far = 0; for(let i = 0; i < sec * 60; i++){ update(1 / 60); far = Math.max(far, S.dist); } const r = {deaths:simLog.deaths, runs:simLog.runs.length, longest:Math.round(far / 40), list:simLog.runs.slice(0, 12), obs:S.obs.length, hist:S.hist.length}; sim = false; [S, bot, over] = keep; return r; } };
+      auto(on){ bot = on; }, state(){ return S ? {m:Math.floor(S.dist / 40), packets:S.packets, herd:S.herd, v:Math.round(S.v), obs:S.obs.length, pk:S.pk.length, dead:S.dead, y:Math.round(S.y), frame:stride(0), gold:+S.gold.toFixed(2), magnet:+S.magnet.toFixed(2), got:S.got, talls:S.talls, items:S.items.length, next:(o => o ? [o.type, Math.round(o.wx - S.dist)] : null)(S.obs.find(o => o.wx + o.w > S.dist)), flew:S.obs.filter(o => o.fly).length, art:Object.keys(LP).filter(k => !okIm(LP[k]))} : null; },
+      soak(sec){ const keep = [S, bot, over, W]; sim = true; bot = true; over = false; simLog = {deaths:{}, runs:[]}; W = W || 390; fresh(); let far = 0; for(let i = 0; i < sec * 60; i++){ update(1 / 60); far = Math.max(far, S.dist); } const r = {deaths:simLog.deaths, got:Object.assign({}, S.got), talls:S.talls, runs:simLog.runs.length, longest:Math.round(far / 40), list:simLog.runs.slice(0, 12), obs:S.obs.length, hist:S.hist.length}; sim = false; [S, bot, over] = keep; return r; } };
   })();
 })();
