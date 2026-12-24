@@ -11,7 +11,7 @@
       <div class="g-hero"><img src="assets/people/peerF.webp" alt=""><div><h2>Invited to a Chinese home this New Year</h2><p>Seven things to know before you ring the bell. Nobody expects you to get everything right. Turning up and trying is the point.</p></div></div>
       <ol class="g-list">${GUESTS.map((g,i) => `<li><i>${g.cn}</i><div><b>${g.t}</b><p>${g.d}</p></div></li>`).join('')}</ol>
       <button class="g-lohei" data-go="lohei"><img src="assets/lohei/plate.webp" alt=""><span><small>捞鱼生 · At the table</small><b>What To Say At Lo Hei</b>Eleven lines, one for each thing that goes on the plate.</span></button>
-      <div class="g-next"><button class="btn" data-go="call">Learn What To Call Them</button><button class="btn line" data-go="bring">See What To Bring</button></div>
+      <div class="g-next"><button class="btn" data-go="call">Learn How To Address Them</button><button class="btn line" data-go="bring">See What To Bring</button></div>
       <p class="tiny">Many Mdm Ling Bakery cookies are halal certified by JAKIM. Each product page says which.</p></div>`;
   }};
 

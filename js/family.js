@@ -26,7 +26,7 @@
 
   function draw(){
     const el = $('#room-family'); const has = fam && fam.h.length;
-    let h = roomBar('我的家', "Who's At The House", 1) + '<div class="rbody fam">';
+    let h = roomBar('谁在家', "Who's At The House", 1) + '<div class="rbody fam">';
     if(!has){
       h += `<div class="f-hero"><div class="f-pre" aria-hidden="true"><svg viewBox="0 0 280 150"><path d="M140 52C140 74 52 66 52 88"/><path d="M140 52V88"/><path d="M140 52C140 74 228 66 228 88"/></svg>
         <span class="p0"><i style="background-image:url(assets/people/elderF.webp)"></i><b>奶奶</b></span><span class="p1"><i style="background-image:url(assets/people/midM.webp)"></i><b>叔叔</b></span>

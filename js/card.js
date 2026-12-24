@@ -34,6 +34,6 @@ async function saveCard(c){
   x.font = '500 26px Inter'; x.fillStyle = '#4E3C37'; x.fillText('Find what to call everyone this New Year.', X + 6, Y + CH + 156);
   if(logo){ const h = 76, w = logo.width * h / logo.height; x.drawImage(logo, W - X - w, Y + CH + 196, w, h); }
   if(PUBLIC_URL){ x.font = '500 22px Inter'; x.fillStyle = '#8A7468'; x.fillText(PUBLIC_URL.replace(/^https?:\/\//, ''), X + 6, Y + CH + 240); }
-  cv.toBlob(b => { if(!b){ toast('Could not make the card on this phone.'); return; } share({title:'What to call them', text:c.chain.replace('Me › ', 'My ') + ' is ' + c.title + '.', url:SITE_URL, file:new File([b], 'what-to-call-them.png', {type:'image/png'})}); }, 'image/png');
+  cv.toBlob(b => { if(!b){ toast('Could not make the card on this phone.'); return; } share({title:'How to address them', text:c.chain.replace('Me › ', 'My ') + ' is ' + c.title + '.', url:SITE_URL, file:new File([b], 'what-to-call-them.png', {type:'image/png'})}); }, 'image/png');
   return cv;
 }

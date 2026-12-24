@@ -1128,3 +1128,5 @@ a.hear{text-decoration:none;display:inline-block}
 @media (prefers-reduced-motion:reduce){.tn.pop{animation:none}}
 @media (max-width:350px){.doorno{margin-right:44px;font-size:9px}.menubtn{padding:8px 10px 8px 27px;font-size:9.5px}}
 @media (max-height:660px){#room-door .dr-game.done .dr-tag{display:none}}
+.intro h1{font-size:min(40px,10.4vw);white-space:nowrap}
+@media (max-width:380px){.intro .brand{letter-spacing:.14em;font-size:min(9.5px,2.6vw);white-space:nowrap}.intro .top{padding-left:12px;padding-right:12px}}
