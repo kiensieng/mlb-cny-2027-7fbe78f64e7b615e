@@ -37,7 +37,6 @@
         ${bonus()}
         <p class="lh-know"><b>Did you know</b>Lo hei is a Southeast Asian tradition, celebrated mainly in Singapore and Malaysia. Every table has its own order, so follow the host.</p>
         <div class="lh-foot"><button class="btn" data-save>Save The Cheat Sheet</button><button class="btn line" id="lh-guide">Back To The Plate</button></div>
-        <p class="tiny">Mandarin lines and pinyin not yet checked by a native speaker.</p>
       </div></div>`;
     q('#lh-ring').addEventListener('click', e => { const b = e.target.closest('.lh-i'); if(b){ at = +b.dataset.i; pip(560 + at * 22); show(); } });
     q('#lh-next').onclick = () => { if(at < N - 1){ at++; pip(560 + at * 22); show(); } else toss(); };
